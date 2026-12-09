@@ -1,7 +1,9 @@
 /*!
  * MOTORELLA — site script (header, menus, shop, home)
  * One script for every page. In Webflow: Site settings > Custom code > Footer code:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.0.0/motorella-site.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.0/motorella-site.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.0/motorella-v2.min.js" defer></script>
+ *   (motorella-v2.js, the white theme, runs after this one and takes over the header, menus, cart and product pages)
  *
  * - A header on every page: logo, the pages, the cart. Clear over the top of a page; once the page scrolls it turns
  *   to frosted glass, and its text switches light or dark to stay readable over what is behind it. Hovering a page
@@ -74,7 +76,7 @@
     // the header
     ':root{--mh-row:44px;--mh-ink:#4a4a4d;--mh-ink-soft:rgba(74,74,77,.55);--mh-line:#3c3c3f;--mh-pad:32px}',
     'html.mh-on .shop-header,html.mh-on .header-left,html.mh-on .nav .nav-links,html.mh-on .back-link{display:none!important}',
-    '.mh{position:fixed;left:0;right:0;top:0;z-index:1000;font-family:"Trebuchet MS","Lucida Grande","Lucida Sans Unicode","Lucida Sans",Tahoma,sans-serif;',
+    '.mh{position:fixed;left:0;right:0;top:0;z-index:1000;font-family:Arial,Helvetica,sans-serif;',
     '  color:var(--mh-ink);-webkit-font-smoothing:antialiased;pointer-events:none}',
     '.mh[data-theme=dark]{--mh-ink:#f2f2f2;--mh-ink-soft:rgba(242,242,242,.62)}',
     '.mh-glass{position:absolute;left:0;right:0;top:0;height:var(--mh-h,var(--mh-row));pointer-events:none;',
@@ -257,7 +259,7 @@
     '    width:min(340px,calc(100vw - 32px));box-sizing:border-box;padding:12px;margin:0;',
     '    background:rgba(14,14,17,.56);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}',
     '  #product-view.mh-pick [data-product-view-sizes]::before{content:"Select size";flex:0 0 100%;text-align:center;padding:2px 0 7px;',
-    '    font:700 9px/1 "Trebuchet MS","Lucida Grande","Lucida Sans Unicode","Lucida Sans",Tahoma,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.7);',
+    '    font:700 9px/1 Arial,Helvetica,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.7);',
     '    animation:mhszin .3s ease .1s both}',
     '  #product-view.mh-pick .pv-size-option{flex:1 1 0;min-width:0;padding:0 4px!important;background:rgba(255,255,255,.15)!important;',
     '    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:mhszin .3s ease .14s both}',
@@ -308,7 +310,7 @@
     '    background:rgba(14,14,17,.56)}',
     '  #product-view [data-product-view-sizes]{display:flex!important;flex-wrap:wrap;justify-content:center;gap:6px!important;width:auto;margin:0!important;padding:0!important}',
     '  #product-view [data-product-view-sizes]::before{content:"Select size";flex:0 0 100%;text-align:center;padding:2px 0 7px;',
-    '    font:700 9px/1 "Trebuchet MS","Lucida Grande","Lucida Sans Unicode","Lucida Sans",Tahoma,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.7)}',
+    '    font:700 9px/1 Arial,Helvetica,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.7)}',
     '  #product-view .pv-size-option{flex:1 1 0;min-width:0;padding:0 4px!important;background:rgba(255,255,255,.15)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}',
     '  #product-view .pv-size-option.pv-size-circle{flex:0 0 36px}',
     '  #product-view [data-product-view-add]{width:100%;min-width:0;margin:0!important;background:rgba(255,255,255,.22)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}',
@@ -316,7 +318,7 @@
     // the product itself now heads the box: its name, the price, then Description and Size chart, each opening with a
     // + that turns to an x. (The panel under the picture and its round size-chart button give way to this.)
     '  #product-view .product-view-panel,#product-view .pv-size-chart-wrap{display:none!important}',
-    '  #product-view .mh-pinfo{display:block!important;padding:2px 0 10px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.12);color:#fff;font-family:"Trebuchet MS","Lucida Grande","Lucida Sans Unicode","Lucida Sans",Tahoma,sans-serif}',
+    '  #product-view .mh-pinfo{display:block!important;padding:2px 0 10px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.12);color:#fff;font-family:Arial,Helvetica,sans-serif}',
     '}',
     '#product-view .mh-pinfo{display:none}',
     '@media (min-width:' + (NARROW + 1) + 'px){.mh-pv-blur{display:none!important}}',
@@ -326,7 +328,7 @@
     '#product-view .mh-fold{border-top:1px solid rgba(255,255,255,.12)}',
     '#product-view .mh-pprice + .mh-fold{margin-top:12px}',
     '#product-view .mh-fold-head{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 0 10px;margin:0;background:none;border:0;border-radius:0;',
-    '  cursor:pointer;color:rgba(255,255,255,.85);font:700 9px/1 "Trebuchet MS","Lucida Grande","Lucida Sans Unicode","Lucida Sans",Tahoma,sans-serif;letter-spacing:.22em;text-transform:uppercase;text-align:left}',
+    '  cursor:pointer;color:rgba(255,255,255,.85);font:700 9px/1 Arial,Helvetica,sans-serif;letter-spacing:.22em;text-transform:uppercase;text-align:left}',
     '#product-view .mh-x{position:relative;flex:none;width:9px;height:9px;transition:transform .35s cubic-bezier(.2,.75,.15,1)}',
     '#product-view .mh-x::before,#product-view .mh-x::after{content:"";position:absolute;left:0;top:4px;width:9px;height:1px;background:currentColor}',
     '#product-view .mh-x::after{transform:rotate(90deg)}',
@@ -355,7 +357,7 @@
     '  #product-view .pv-section-secondary [data-product-view-add]{opacity:0;transition:opacity .3s ease,background-color .3s ease}',
     '  #product-view.mh-shown .pv-section-secondary [data-product-view-add]{opacity:1}',
     '  #product-view .mh-pinfo.is-own{display:block!important;position:relative;z-index:2;width:min(340px,calc(100vw - 32px));margin:18px auto 0;padding:14px 12px 2px;box-sizing:border-box;text-align:left;',
-    '    color:#fff;font-family:"Trebuchet MS","Lucida Grande","Lucida Sans Unicode","Lucida Sans",Tahoma,sans-serif;background:rgba(14,14,17,.56)}',
+    '    color:#fff;font-family:Arial,Helvetica,sans-serif;background:rgba(14,14,17,.56)}',
     '}',
     // wide screens: the box moves up beside the picture, on the right of the first screen
     '@media (min-width:1220px){',
@@ -377,7 +379,7 @@
     '#motorella-cart > *{flex-shrink:0}',
     '#motorella-cart .cart-decorative-plus{margin-bottom:16px}',
     '#motorella-cart .mh-checkout{position:static;flex:none;width:100%;margin:auto 0 0;height:44px;padding:0 16px;border:0;border-radius:0;cursor:pointer;',
-    '  background:rgba(255,255,255,.18);color:#fff;font:700 10px/1 "Trebuchet MS","Lucida Grande","Lucida Sans Unicode","Lucida Sans",Tahoma,sans-serif;letter-spacing:.18em;text-indent:.18em;text-transform:uppercase;',
+    '  background:rgba(255,255,255,.18);color:#fff;font:700 10px/1 Arial,Helvetica,sans-serif;letter-spacing:.18em;text-indent:.18em;text-transform:uppercase;',
     '  transition:background-color .3s ease}',
     '#motorella-cart .mh-checkout:hover,#motorella-cart .mh-checkout:active{background:rgba(14,14,17,.68)}',
     // the reminder: a notification in the manner of a phone's, dropping in from the top (phones) or under the cart (wide)
@@ -413,17 +415,17 @@
     // the sold-out tag: the box the world simulation shows over the console and the rest, at the top right of the photo
     '.mh-soldout{position:absolute;left:0;top:8px;transform:translateX(-100%);z-index:2;box-sizing:content-box;margin:0;padding:4px 7px 3px;font-size:9px;line-height:11px;font-weight:700;',
     '  letter-spacing:.09em;color:#3c3c3c;background:rgba(241,241,241,.88);border:1px solid rgba(60,60,60,.12);border-radius:3px;white-space:nowrap;',
-    '  font-family:"Trebuchet MS","Lucida Grande","Lucida Sans Unicode","Lucida Sans",Tahoma,sans-serif;pointer-events:none}',
+    '  font-family:Arial,Helvetica,sans-serif;pointer-events:none}',
     '.product-card.is-sold-out .product-image{opacity:1!important;filter:none!important}',
     '.size-option.is-sold-out,.product-card.is-sold-out .size-option,.product-card[data-sold-out="true"] .size-option{opacity:.45;text-decoration:line-through;pointer-events:none!important;cursor:default!important}',
     '.mh-tip{position:fixed;left:0;top:0;z-index:1200;box-sizing:content-box;margin:0;padding:4px 7px 3px;font-size:9px;line-height:11px;font-weight:700;letter-spacing:.09em;',
     '  color:#3c3c3c;background:rgba(241,241,241,.88);border:1px solid rgba(60,60,60,.12);border-radius:3px;white-space:nowrap;pointer-events:none;',
-    '  font-family:"Trebuchet MS","Lucida Grande","Lucida Sans Unicode","Lucida Sans",Tahoma,sans-serif;opacity:0;transition:opacity .15s ease}',
+    '  font-family:Arial,Helvetica,sans-serif;opacity:0;transition:opacity .15s ease}',
     '.mh-tip.is-on{opacity:1}',
     // home
     'html.mh-home,html.mh-home body{height:auto!important;overflow-x:hidden!important;overflow-y:auto!important}',
     'html.mh-home.mh-built .nav{display:none!important}',
-    '.mhome{position:relative;font-family:"Trebuchet MS","Lucida Grande","Lucida Sans Unicode","Lucida Sans",Tahoma,sans-serif;color:#3c3c3c}',
+    '.mhome{position:relative;font-family:Arial,Helvetica,sans-serif;color:#3c3c3c}',
     '.mhome-panel{position:relative;height:100vh;height:100svh;min-height:520px;overflow:hidden;background:#e9e9ea}',
     '.mhome-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04);opacity:0;',
     '  transition:opacity 1.1s ease,transform 1.6s cubic-bezier(.2,.75,.15,1)}',
@@ -545,13 +547,13 @@
     '.cart-item{display:flex;gap:12px;margin-bottom:20px}.cart-item:last-child{margin-bottom:0}',
     '.cart-item-image{width:96px;height:96px;padding:8px;box-sizing:border-box;object-fit:contain;background:transparent;border:1px solid rgba(0,0,0,.3);border-radius:8px;flex-shrink:0}',
     '.cart-item-info{position:relative;flex:1 1 0%;height:76px;text-align:center}',
-    '.cart-item-title{margin:6px 0 0;line-height:1.1;font-family:"Trebuchet MS",sans-serif;font-weight:700;font-size:10px;color:#737373}',
-    '.cart-item-price{margin:7px 0 0;line-height:1.1;font-family:"Trebuchet MS",sans-serif;font-weight:700;font-size:9px;color:#aeaeae}',
-    '#motorella-cart .cart-item-remove{background:none;border:0;padding:0;margin:0;line-height:1;font-family:"Trebuchet MS",sans-serif;font-weight:700;font-size:9px;letter-spacing:.05em;color:#aeaeae;position:absolute;left:50%;top:44px;transform:translateX(-50%)}',
+    '.cart-item-title{margin:6px 0 0;line-height:1.1;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:10px;color:#737373}',
+    '.cart-item-price{margin:7px 0 0;line-height:1.1;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:9px;color:#aeaeae}',
+    '#motorella-cart .cart-item-remove{background:none;border:0;padding:0;margin:0;line-height:1;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:9px;letter-spacing:.05em;color:#aeaeae;position:absolute;left:50%;top:44px;transform:translateX(-50%)}',
     '.cart-decorative-plus{width:96px;display:flex;justify-content:center;margin-top:15px}.cart-decorative-plus.is-empty{display:none}',
     '.cart-decorative-plus img{width:7px;height:7px;opacity:.55}',
     '.cart-wordmark{position:absolute;left:16px;right:16px;bottom:16px;text-align:center;height:60px;pointer-events:none}',
-    '.cart-wordmark-glow,.cart-wordmark-text{position:absolute;top:0;left:0;right:0;display:block;font-family:"Trebuchet MS",sans-serif;font-size:42px;font-weight:700;letter-spacing:.04em}',
+    '.cart-wordmark-glow,.cart-wordmark-text{position:absolute;top:0;left:0;right:0;display:block;font-family:Arial,Helvetica,sans-serif;font-size:42px;font-weight:700;letter-spacing:.04em}',
     '.cart-wordmark-glow{color:rgba(0,0,0,.28);filter:blur(6px)}.cart-wordmark-text{color:rgba(0,0,0,.16)}',
     '@media (max-width:767px){#motorella-cart{left:50%!important;right:auto!important;width:min(323px,100vw - 32px);max-height:60vh;transform:translateX(-50%) translateY(-8px)}#motorella-cart.is-open{transform:translateX(-50%)}',
     '.mini-cart-box{min-width:100px;max-width:38vw}.mini-cart-thumb,.mini-cart-plus{max-width:100%}}'
@@ -2175,7 +2177,7 @@
   // in the manner of the old shop's: EMAIL | SUBMIT. It is the page's own Webflow form (the form block with the class
   // mh-news-src, added in the Designer), so every address lands in Webflow's form submissions and goes on from there to
   // Shopify; this only moves it into place and dresses it. Once sent, the box shows a green tick and nothing else.
-  var NEWS_F = '"Trebuchet MS","Lucida Grande","Lucida Sans Unicode","Lucida Sans",Tahoma,sans-serif';
+  var NEWS_F = 'Arial,Helvetica,sans-serif';
   var NEWS_CSS = [
     '.mh-news-src:not(.mh-news){display:none!important}',
     '.mh-news{position:absolute!important;right:var(--mh-pad,40px);left:auto!important;bottom:auto!important;top:0;width:300px!important;transform:none!important;height:28px!important;margin:0!important;padding:0!important;',
@@ -2524,7 +2526,7 @@
   var MC_PAGES = {
     '/motorella-classic-01': { name: 'Collection 01', legacy: P.c01 }
   };
-  var MCF = '"Trebuchet MS","Lucida Grande","Lucida Sans Unicode","Lucida Sans",Tahoma,sans-serif';
+  var MCF = 'Arial,Helvetica,sans-serif';
   var MC_CSS = [
     'html.mc-on,html.mc-on body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#eeeeef}',
     '.mc-source{display:none!important}',
