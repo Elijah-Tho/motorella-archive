@@ -1,8 +1,8 @@
 /*!
  * MOTORELLA — site script (header, menus, shop, home)
  * One script for every page. In Webflow: Site settings > Custom code > Footer code:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.7/motorella-site.min.js" defer></script>
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.7/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.8/motorella-site.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.8/motorella-v2.min.js" defer></script>
  *   (motorella-v2.js, the white theme, runs after this one and takes over the header, menus, cart and product pages)
  *
  * - A header on every page: logo, the pages, the cart. Clear over the top of a page; once the page scrolls it turns
@@ -2499,7 +2499,7 @@
           setTimeout(wait, 1200);
         });
       }
-      if (document.querySelector('.mh.is-menu,.mh.is-open,#motorella-cart.is-open,#product-view.is-open,.mh-note')) return setTimeout(wait, 1500);
+      if (document.querySelector('.mh.is-menu,.mh.is-open,#motorella-cart.is-open,#product-view.is-open,.m2c.is-open,.m2m.is-open,.mh-note')) return setTimeout(wait, 1500);
       if (!nudgeState().pending) nudge();
     })();
   }

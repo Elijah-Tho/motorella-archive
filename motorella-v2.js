@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.7/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.8/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -28,13 +28,14 @@
 
   var P = {
     home: '/motorella-home', shop: '/motorella-shop', looks: '/motorella-looks', archive: '/motorella-archive',
-    c01: '/motorella-archive-01', c01c: '/motorella-classic-01', landing: '/motorella-landing', ntf: '/motorella-nine-to-five'
+    c01: '/motorella-archive-01', c01c: '/motorella-classic-01', landing: '/motorella-landing', ntf: '/motorella-nine-to-five',
+    about: '/motorella-about', privacy: '/motorella-privacy-policy', terms: '/motorella-terms-of-service', returns: '/motorella-shipping-and-returns'
   };
   var path = location.pathname.replace(/\/+$/, '') || '/';
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.7/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.8/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -273,7 +274,8 @@
     'html.m2-pmode #product-view,html.m2-pmode .motorella-material{display:none!important}',
     '.m2p{display:none;position:relative;background:#fff;color:' + INK + '}',
     'html.m2-pmode .m2p{display:block}',
-    'html.m2-pmode .shop-wrapper{padding-top:0!important;padding-bottom:var(--motorella-footer-h,90px)!important;min-height:100vh}',
+    'html.m2-pmode .shop-wrapper{padding-top:0!important;padding-bottom:0!important;min-height:100vh}',
+    'html.m2-pmode .mtla-footer--shop{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;width:100vw!important;max-width:none!important;margin-left:calc(50% - 50vw)!important}',
     '.m2p-grid{display:grid;grid-template-columns:56vw 1fr;align-items:start}',
     '.m2p-gal{position:relative}',
     '.m2p-stack{display:flex;flex-direction:column;align-items:center;padding:0 0 40px 2vw}',
@@ -365,7 +367,7 @@
     '  .m2p-rail-lab{padding:0 20px 14px calc(var(--m2p-in,0px) + 20px)}.m2p-rail-track{padding:0 calc(var(--m2p-in,0px) + 20px);gap:20px}',
     '  .m2p-rail-item{width:140px}.m2p-rail-item img{height:168px}',
     '  .m2p-rail-ci{margin-top:9px;font-size:9.5px;line-height:14px;gap:8px}',
-    '  html.m2-pmode .shop-wrapper{padding-bottom:calc(var(--motorella-footer-h,90px) + 84px)!important}',
+    '  html.m2-pmode .shop-wrapper{padding-bottom:84px!important}',
     '  .m2p-bar{display:flex;flex-direction:column;gap:5px;position:fixed;z-index:950;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}',
     '  html:not(.m2-pmode) .m2p-bar{display:none}',
     '  .m2p-bar > button{display:block;width:100%;height:30px;margin:0;padding:0;border-radius:0;cursor:pointer;font:400 10.5px/30px ' + F + ';letter-spacing:.04em;text-transform:uppercase;text-align:center}',
@@ -413,6 +415,57 @@
     '  .m2k-row{flex-direction:column;align-items:stretch}',
     '  .m2k-row span{display:grid;grid-template-columns:1fr 1fr}',
     '  .m2k-row button{width:100%;padding:0 8px;min-width:0!important}',
+    '}',
+
+    // ---- a colour change on a product: its pictures blur out, the new colour's blur in
+    '.m2p.m2p-swap .m2p-shot img{opacity:0!important;filter:blur(10px)!important;transition:opacity .22s ease,filter .22s ease!important}',
+    // ---- the cart reminder keeps out of the way while the cart or the menu is open
+    'html.m2 body:has(.m2c.is-open) .mh-note,html.m2 body:has(.m2m.is-open) .mh-note{opacity:0!important;pointer-events:none!important}',
+
+    // ---- the end of the product view: the links and wordmark, then the Nullwrk credits
+    'html.m2 .nullwrk-photo,html.m2.m2-doc .page-text{display:none!important}',
+    '.m2-end{display:none}',
+    'html.m2-pmode .m2-end{display:block;width:100vw;margin-left:calc(50% - 50vw);box-sizing:border-box}',
+    '.m2f{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;padding:64px 38px 0;box-sizing:border-box}',
+    '.m2f-links{display:flex;flex-direction:column;align-items:flex-start}',
+    '.m2f-links a,.m2f-links button{display:block;padding:0;margin:0;background:none;border:0;cursor:pointer;font:400 11px/20px ' + F + ';letter-spacing:.02em;text-transform:uppercase;text-align:left;color:' + INK + ';text-decoration:none;text-underline-offset:3px;text-decoration-thickness:1px}',
+    '.m2f-links a:hover,.m2f-links button:hover,.m2f-links .is-here{text-decoration:underline}',
+    '.m2f-mark{display:block;flex:none;width:clamp(150px,15vw,240px);margin:0 0 4px}',
+    '.m2f-mark img{display:block;width:100%;height:auto}',
+    '.m2n{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;min-height:min(660px,100vh);padding:120px 38px 44px;box-sizing:border-box;color:' + INK + '}',
+    '.m2n-text{max-width:620px;font:400 9.5px/1.3 ' + F + ';letter-spacing:.01em}',
+    '.m2n-text p{margin:0 0 1.3em}',
+    '.m2n-text b{font-weight:400}',
+    '.m2n-text a{color:inherit;text-decoration:none;text-underline-offset:2px;text-decoration-thickness:1px}',
+    '.m2n-text a:hover{text-decoration:underline}',
+    '.m2n-photo{align-self:center;flex:none;width:150px;aspect-ratio:4/5;margin:70px 0 0;padding:0;overflow:hidden;background:#f3f3f3}',
+    '.m2n-photo img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(8px);transition:opacity .6s ease,filter .7s ease}',
+    '.m2n-photo img.is-in{opacity:1;filter:none}',
+
+    // ---- the policy pages and About
+    '.m2d{box-sizing:border-box;max-width:760px;padding:118px 38px 72px;color:' + INK + ';font:400 11.5px/1.5 ' + F + ';letter-spacing:.005em}',
+    '.m2d-title{margin:0 0 36px;font:700 16px/1.25 ' + F + ';letter-spacing:.01em;text-transform:uppercase;color:#2b2b2b}',
+    '.m2d-lead{margin:0 0 18px!important;font-weight:700}',
+    '.m2d h2{margin:28px 0 8px;font:700 10.5px/15px ' + F + ';letter-spacing:.03em;text-transform:uppercase;color:' + INK + '}',
+    '.m2d h2.m2d-group{margin-top:42px;font-size:12px}',
+    '.m2d h2.m2d-group:first-child{margin-top:0}',
+    '.m2d p{margin:0 0 12px}',
+    '.m2d ul{margin:0 0 12px;padding:0;list-style:none}',
+    '.m2d li{position:relative;margin:0 0 4px;padding-left:14px}',
+    ".m2d li::before{content:'–';position:absolute;left:0}",
+    '.m2d a{color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}',
+    '.m2d-date{margin-top:36px!important;font-size:10px;letter-spacing:.02em;text-transform:uppercase;color:rgba(17,17,17,.5)}',
+    '.m2d-about .m2d-body p{max-width:640px;margin:0 0 28px;font-size:15px;line-height:1.45;letter-spacing:0}',
+    '.m2d-name{letter-spacing:.06em}',
+    'html.m2-doc .m2n{min-height:min(660px,100vh);padding-top:70px}',
+    '@media (max-width:' + NARROW + 'px){',
+    '  .m2f{flex-direction:column;align-items:stretch;gap:36px;padding:48px 20px 0}',
+    '  .m2f-mark{align-self:flex-end;width:150px}',
+    '  .m2n{min-height:0;padding:80px 20px 40px}',
+    '  .m2n-photo{width:124px;margin-top:56px}',
+    '  .m2d{padding:96px 20px 56px;font-size:11px}',
+    '  .m2d-about .m2d-body p{font-size:13.5px;margin-bottom:22px}',
+    '  html.m2-doc .m2n{min-height:0;padding-top:40px}',
     '}',
 
     // ---- the collection pictures' panels (classic views): the same white
@@ -1193,6 +1246,7 @@
       cur = d;
       sel = null;
       root.innerHTML = '';
+      root.classList.remove('m2p-swap');
       var hex = HEX[d.color] || '#8a8181';
       var grid = el('div', 'm2p-grid', root);
       var gal = el('div', 'm2p-gal', grid);
@@ -1206,7 +1260,8 @@
         if (i > 1) im.loading = 'lazy';
         im.onload = function () { im.classList.add('is-in'); };
         im.src = u;
-        if (im.complete && im.naturalWidth) im.classList.add('is-in');
+        // (always from blurred, even when the picture is already loaded: a colour change blurs its pictures in)
+        if (im.complete && im.naturalWidth) requestAnimationFrame(function () { requestAnimationFrame(function () { im.classList.add('is-in'); }); });
         var b = btn('m2p-dot', dots);
         b.style.setProperty('--m2-sq', hex);
         b.setAttribute('aria-label', 'Picture ' + (i + 1));
@@ -1241,7 +1296,11 @@
         s.style.setProperty('--m2-sq', HEX[x.color] || '#8a8181');
         s.setAttribute('aria-label', x.color || 'colour');
         s.title = (x.color || '').toUpperCase();
-        s.addEventListener('click', function () { if (x.slug !== d.slug) go(x.slug, true); });
+        s.addEventListener('click', function () {
+          if (x.slug === d.slug || root.classList.contains('m2p-swap')) return;
+          root.classList.add('m2p-swap');
+          setTimeout(function () { go(x.slug, true); }, reduce ? 0 : 230);
+        });
       });
       el('div', 'm2p-lab', inf, 'Size:');
       var sizes = el('div', 'm2p-sizes', inf);
@@ -1599,6 +1658,237 @@
     })();
   }
 
+  // ------------------------------------------------------------------------------------------------ the policy pages,
+  // About, the footer's links and the Nullwrk credits
+  // The pages live at their own addresses (blank Webflow pages); this draws them. A Rich Text block with the class
+  // page-text on one of them replaces the words written here, so they can be edited in Webflow. The Nullwrk photo is the
+  // image with the class nullwrk-photo on the About page (changed in Webflow each collection); until one is set, the
+  // stand-in below is used.
+  var NW = {
+    photo: 'https://d2ol7oe51mr4n9.cloudfront.net/user_37rM5MKDTigahhjI4yQJMOQzK2I/f713b43e-938d-4dd2-a03f-c1494bfbe875.jpg',
+    mail: 'info@motorella.com',
+    ig: 'https://www.instagram.com/nullwrk/',
+    brandIg: 'https://www.instagram.com/motorella.us/',
+    wordmark: 'https://cdn.prod.website-files.com/695c3941708641fce1ce0631/6a7f74143218ec332b9b795f_mobile%20logo.png'
+  };
+  var DOCS = {};
+  DOCS[P.privacy] = {
+    title: 'Privacy Policy',
+    lead: 'Privacy Policy – Motorella',
+    intro: ['At Motorella, we keep the personal data you share with us to what is needed to run this website and our store, and we look after it. This policy explains what we collect when you use this website (the “Website”), why we collect it, who we share it with and the choices you have.'],
+    parts: [
+      ['1. Who we are', ['This Website and the Motorella online store are operated by Motorella (“Motorella”, “we”, “us”). Orders ship from Los Angeles, California. For any question about this policy or your data, contact us at ' + NW.mail + '.']],
+      ['2. Information we collect', ['We collect information in the following ways:', '– When you place an order: your name, email address, shipping and billing address, phone number and the items you buy.', '– When you sign up for our newsletter or text messages: your email address or phone number.', '– When you contact us: the details you include in your message.', '– When you browse the Website: technical and usage data such as your device, browser, the pages you visit and how you arrived, collected through cookies and similar technologies.', 'Payments are handled by our checkout and payment providers. We do not see or store your full card details.']],
+      ['3. How we use your information', ['– To process, ship and follow up on your orders.', '– To answer your questions and provide customer service.', '– To send newsletters and text messages, only with your consent. You can unsubscribe at any time.', '– To keep the Website working, secure and free of fraud.', '– To understand how the Website is used and improve it.', '– To meet our legal, tax and accounting obligations.']],
+      ['4. Cookies', ['Necessary cookies keep the Website and your cart working and are always on. Functionality, experience, measurement and marketing cookies are only used with your consent, which you give or refuse in the cookie notice. You can change your choice at any time from the cookie notice’s settings.']],
+      ['5. Sharing your information', ['We share personal data only with the service providers that help us run Motorella, and only as much as they need: our e-commerce and checkout platform, payment processors, shipping carriers, email and text message services, website hosting and analytics. They may only use it to provide their services to us.', 'We do not sell your personal information. We may disclose information when the law requires it or to protect our rights.']],
+      ['6. Where your data is processed', ['Motorella is based in the United States, and our service providers may process data in the United States and other countries. When data leaves your country, we rely on our providers’ safeguards to protect it.']],
+      ['7. How long we keep it', ['We keep order information for as long as needed to fulfil the order, handle returns and meet legal and accounting requirements. Newsletter and text message details are kept until you unsubscribe. Messages to customer service are kept while they are needed to resolve your request.']],
+      ['8. Your rights', ['Depending on where you live, you may have the right to:', '– Access the personal data we hold about you.', '– Correct it or have it deleted.', '– Object to or restrict how we use it, or receive a copy to take elsewhere.', '– Withdraw your consent and opt out of marketing at any time.', 'California residents may ask what personal information we collect, use and disclose, and may ask us to delete or correct it. We will not treat you differently for using your rights.', 'To make a request, email ' + NW.mail + '. We may need to confirm your identity first.']],
+      ['9. Children', ['The Website is not intended for children under 16, and we do not knowingly collect their personal data.']],
+      ['10. Security', ['We use reasonable technical and organisational measures to protect your data. No method of sending or storing data online is completely secure.']],
+      ['11. Changes to this policy', ['We may update this policy from time to time. The latest version is always on this page, with the date it was last updated.']],
+      ['12. Contact', ['Motorella', 'Los Angeles, California', NW.mail]]
+    ],
+    updated: 'Last updated: December 2026'
+  };
+  DOCS[P.terms] = {
+    title: 'Terms of Service',
+    lead: 'Terms of Service – Motorella',
+    intro: ['Welcome to the Motorella website (the “Website”), operated by Motorella (“Motorella”, “we”, “us”). By using the Website or placing an order, you agree to these Terms of Service. Please read them carefully. If you do not agree with them, please do not use the Website.'],
+    parts: [
+      ['1. About us', ['Motorella designs and sells clothing and objects, shipped from Los Angeles, California. You can reach us at ' + NW.mail + '.']],
+      ['2. Using the Website', ['To use the Website you must be at least 18 years old or the age of majority where you live, or have the permission of a parent or guardian. You agree to give accurate information and not to misuse the Website, interfere with how it works or use it for anything unlawful.']],
+      ['3. Products', ['We show our products and their colours as accurately as we can, but screens differ and the colour you see may not be exact. Measurements are given as a guide. Products are available while stock lasts, and we may change or discontinue any product at any time.', 'Items marked made to order are produced after you order them. Their estimated delivery date is listed in the product description.']],
+      ['4. Orders', ['Placing an order is an offer to buy. You will receive an email confirming that we have received your order; the sale is accepted when your order ships. We may refuse or cancel an order, for example when an item is unavailable, a price was shown in error or we suspect fraud. If we cancel an order you have paid for, we refund you in full.']],
+      ['5. Prices and payment', ['Prices are shown in US dollars. Shipping and any taxes are calculated at checkout. Payment is taken at checkout through our checkout and payment providers. We may change prices at any time; the price that applies is the one shown when you place your order.']],
+      ['6. Shipping, returns and exchanges', ['Shipping, returns and exchanges are covered by our Shipping and Return Policy, which forms part of these Terms.']],
+      ['7. Intellectual property', ['Everything on the Website, including designs, photographs, films, graphics, text, the MOTORELLA and NULLWRK names and logos and the Website itself, belongs to Motorella or its licensors. You may not copy, reproduce, distribute or use any of it for commercial purposes without our written permission.']],
+      ['8. Disclaimer', ['The Website is provided “as is”. We do our best to keep it accurate and available, but we do not promise that it will always be free of errors or interruptions.']],
+      ['9. Limitation of liability', ['To the extent the law allows, Motorella is not liable for indirect or consequential losses arising from your use of the Website or our products, and our total liability for any order is limited to the amount you paid for it. Nothing in these Terms limits rights you have by law that cannot be limited.']],
+      ['10. Governing law', ['These Terms are governed by the laws of the State of California and of the United States. Any dispute will be handled by the courts of Los Angeles County, California, unless the law where you live says otherwise.']],
+      ['11. Changes to these Terms', ['We may update these Terms from time to time. The version on this page when you place an order applies to that order.']],
+      ['12. Contact', ['Questions about these Terms can be sent to ' + NW.mail + '.']]
+    ],
+    updated: 'Last updated: December 2026'
+  };
+  DOCS[P.returns] = {
+    title: 'Shipping & Return Policy',
+    lead: 'Shipping and Return Policy – Motorella',
+    parts: [
+      ['#Shipping'],
+      ['Where do orders ship from?', ['All orders are shipped from Los Angeles, California.']],
+      ['When will my order be shipped?', ['Orders are typically shipped within 1–2 business days, but may take longer due to unforeseen circumstances. You will receive an order confirmation email once your order has been placed, and further emails, with your tracking, once it has shipped.']],
+      ['When will my order arrive?', ['International orders usually take around 15 days to arrive once shipped. If a priority shipping option is selected at checkout, your order may arrive in 6 days or less.']],
+      ['Shipping charges', ['Shipping costs are calculated at checkout, based on your address and the shipping option you choose.']],
+      ['Customs and duties', ['All international orders are shipped Delivered Duties Unpaid (DDU). This means that you, the customer, are responsible for paying your country’s import duties and taxes at the time of delivery.']],
+      ['Made to order and pre-order items', ['If an item is marked made to order in its description, it will ship once stock becomes available. Made to order items usually take 4 weeks, and the estimated delivery date is listed in the product description. Pre-order shipping dates are subject to delays. Made to order products are not eligible for cancellation or refunds.']],
+      ['Lost, misplaced or stolen packages', ['Motorella is not liable for misplaced, lost or stolen packages. If the address provided at checkout matches the address we shipped your order to, and your tracking shows the order as delivered, we are not held responsible. Evidence must be recorded. Please contact ' + NW.mail + ' and we will do our best to assist you.']],
+      ['#Returns'],
+      ['Can I return my order?', ['Orders can be returned for free within 7 days of being delivered, for store credit or an exchange.']],
+      ['Return conditions', ['All returned items must be new and unworn, with their tags still attached. Items received in any other condition will be sent back at your expense, unless otherwise agreed.', 'Made to order items are final sale.']],
+      ['How to return or exchange', ['Email ' + NW.mail + ' with your order number, your name and the item or items you would like to return or exchange. We will reply with instructions for sending your return.']],
+      ['Contact', ['For all shipping and return inquiries, email ' + NW.mail + '.', 'By placing an order with Motorella, you agree to our Terms of Service and this Shipping and Return Policy.']]
+    ],
+    updated: 'Last updated: December 2026'
+  };
+  DOCS[P.about] = {
+    title: 'About',
+    about: [
+      ['MOTORELLA', ' was established by ', 'NULLWRK', ' under a strict vision of supervision and corporate identity. Every collection is issued the way a company issues its equipment: numbered, documented and filed, made to be worn every day until it is no longer noticed.'],
+      ['The garments mirror what people already know about their own lives: the office chair, the lanyard, the commute, the uniform of the working week. Nothing is invented; it is recognised. ', 'MOTORELLA', ' takes what feels most familiar and reproduces it with care, until the familiar becomes slightly strange.'],
+      ['NULLWRK', ' oversees every part of ', 'MOTORELLA', ': the clothing, the campaigns, the objects and the world they belong to. It does not ask to be understood. It asks to be worn, on schedule.']
+    ]
+  };
+  var NAMES = ['MOTORELLA', 'NULLWRK'];
+
+  // the Nullwrk photo: this page's own, else the About page's (fetched once a visit), else the stand-in
+  function nullPhoto(cb) {
+    function ok(u) { return u && !/placeholder\.(svg|png)/i.test(u); }
+    var im = document.querySelector('img.nullwrk-photo,.nullwrk-photo img');
+    var u = im && (im.getAttribute('src') || '');
+    if (ok(u)) return cb(im.currentSrc || im.src);
+    var k = 'm2_nullwrk_photo', c = null;
+    try { c = sessionStorage.getItem(k); } catch (e) {}
+    if (c !== null) return cb(c || NW.photo);
+    if (path === P.about || !window.fetch) return cb(NW.photo);
+    fetch(P.about, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) {
+      var d = h ? new DOMParser().parseFromString(h, 'text/html') : null;
+      var i2 = d && d.querySelector('img.nullwrk-photo,.nullwrk-photo img');
+      var s = i2 && i2.getAttribute('src');
+      s = ok(s) ? new URL(s, location.href).href : '';
+      try { sessionStorage.setItem(k, s); } catch (e) {}
+      cb(s || NW.photo);
+    }).catch(function () { cb(NW.photo); });
+  }
+
+  // the Nullwrk credits, laid out like a studio's colophon: the words at the top, the passport photo at the foot
+  function credits(parent) {
+    var box = el('section', 'm2n', parent);
+    box.setAttribute('aria-label', 'Nullwrk');
+    var t = el('div', 'm2n-text', box);
+    var p0 = el('p', '', t);
+    el('b', '', p0, 'Nullwrk:');
+    p0.appendChild(document.createTextNode(' the design and visual communication practice behind MOTORELLA. Nullwrk designs the collections, campaigns, objects, graphic systems and this website, building one world across clothing, print, film and digital space. Every piece is made to look like something you have already seen.'));
+    function group(rows) {
+      var p = el('p', '', t);
+      rows.forEach(function (r, i) {
+        if (i) p.appendChild(el('br'));
+        if (typeof r === 'string') { p.appendChild(document.createTextNode(r)); return; }
+        var a = el('a', '', p, r[0]);
+        a.href = r[1];
+        if (/^https?:/.test(r[1])) { a.target = '_blank'; a.rel = 'noopener'; }
+      });
+    }
+    group(['Selected Work', ['Collection 01', P.c01c], ['Archive', P.archive]]);
+    group(['Services', 'Art Direction', 'Fashion Design', 'Graphic Systems', 'Visual Identities', 'Visual Strategies', 'Web Design']);
+    group(['Team', 'Nullwrk']);
+    group([['E-mail', 'mailto:' + NW.mail], ['Instagram', NW.ig]]);
+    group(['© ' + new Date().getFullYear() + ' Nullwrk', 'All rights reserved']);
+    var fig = el('figure', 'm2n-photo', box);
+    var im = el('img', '', fig);
+    im.alt = 'Nullwrk';
+    im.decoding = 'async';
+    im.loading = 'lazy';
+    im.onload = function () { im.classList.add('is-in'); };
+    nullPhoto(function (u) { im.src = u; });
+    return box;
+  }
+
+  // the footer's links (left) and the motorella wordmark (right)
+  function footLinks(parent) {
+    var f = el('nav', 'm2f', parent);
+    f.setAttribute('aria-label', 'Information');
+    var l = el('div', 'm2f-links', f);
+    [['Privacy Policy', P.privacy], ['Terms of Service', P.terms], ['Shipping and Return Policy', P.returns], ['Contact', 'contact'], ['About', P.about], ['Instagram', NW.brandIg]].forEach(function (x) {
+      if (x[1] === 'contact') {
+        btn('', l, x[0]).addEventListener('click', function (e) { e.stopPropagation(); info.open('contact'); });
+        return;
+      }
+      var a = el('a', samePath(x[1]) ? 'is-here' : '', l, x[0]);
+      a.href = x[1];
+      if (/^https?:/.test(x[1])) { a.target = '_blank'; a.rel = 'noopener'; }
+    });
+    var m = el('a', 'm2f-mark', f);
+    m.href = P.home;
+    m.setAttribute('aria-label', 'Motorella home');
+    var mi = el('img', '', m);
+    mi.src = NW.wordmark;
+    mi.alt = 'motorella';
+    mi.loading = 'lazy';
+    return f;
+  }
+
+  // the end of the product view: under the shop's own footer (newsletter), the links and wordmark, then the credits
+  function productEnd() {
+    var wrap = document.querySelector('.shop-wrapper');
+    if (!wrap) return;
+    var end = el('div', 'm2-end');
+    footLinks(end);
+    credits(end);
+    function place() {
+      var f = wrap.querySelector('.mtla-footer--shop');
+      if (f && f.parentNode) { if (f.nextSibling !== end) f.parentNode.insertBefore(end, f.nextSibling); }
+      else if (end.parentNode !== wrap) wrap.appendChild(end);
+    }
+    place();
+    window.addEventListener('load', place);
+    if ('MutationObserver' in window) {
+      var mo = new MutationObserver(function () { if (wrap.querySelector('.mtla-footer--shop') && end.previousSibling !== wrap.querySelector('.mtla-footer--shop')) place(); });
+      mo.observe(wrap, { childList: true });
+      setTimeout(function () { mo.disconnect(); }, 15000);
+    }
+  }
+
+  // a policy page or About
+  function docPage(d) {
+    document.documentElement.classList.add('m2-doc');
+    var main = el('main', 'm2d' + (d.about ? ' m2d-about' : ''));
+    el('h1', 'm2d-title', main, d.title);
+    var src = document.querySelector('.page-text');
+    var bodyEl = el('div', 'm2d-body', main);
+    if (src && norm(src.textContent)) {
+      bodyEl.innerHTML = src.innerHTML;
+    } else if (d.about) {
+      d.about.forEach(function (bits) {
+        var p = el('p', '', bodyEl);
+        bits.forEach(function (b) {
+          if (NAMES.indexOf(b) >= 0) el('span', 'm2d-name', p, b);
+          else p.appendChild(document.createTextNode(b));
+        });
+      });
+    } else {
+      if (d.lead) el('p', 'm2d-lead', bodyEl, d.lead);
+      (d.intro || []).forEach(function (t) { el('p', '', bodyEl, t); });
+      d.parts.forEach(function (s) {
+        if (s[0].charAt(0) === '#') { el('h2', 'm2d-group', bodyEl, s[0].slice(1)); return; }
+        el('h2', '', bodyEl, s[0]);
+        var list = null;
+        s[1].forEach(function (t) {
+          if (t.indexOf('– ') === 0) {
+            if (!list) list = el('ul', '', bodyEl);
+            el('li', '', list, t.slice(2));
+            return;
+          }
+          list = null;
+          var p = el('p', '', bodyEl);
+          // email addresses and the other policy's name become links
+          var parts = t.split(/(info@motorella\.com|Shipping and Return Policy|Terms of Service)/);
+          parts.forEach(function (x) {
+            if (x === NW.mail) { var a = el('a', '', p, x); a.href = 'mailto:' + x; }
+            else if (x === 'Shipping and Return Policy' && path !== P.returns) { var a2 = el('a', '', p, x); a2.href = P.returns; }
+            else if (x === 'Terms of Service' && path !== P.terms) { var a3 = el('a', '', p, x); a3.href = P.terms; }
+            else if (x) p.appendChild(document.createTextNode(x));
+          });
+        });
+      });
+      if (d.updated) el('p', 'm2d-date', bodyEl, d.updated);
+    }
+    var first = document.body.firstElementChild;
+    document.body.insertBefore(main, first && first.classList && first.classList.contains('m2h') ? first.nextSibling : first);
+    if (d.about) credits(document.body);
+  }
+
   // ------------------------------------------------------------------------------------------------ start
   function start() {
     var st = el('style');
@@ -1611,7 +1901,8 @@
       header();
       cart();
       info.watchOld();
-      if (SHOP) shop();
+      if (SHOP) { shop(); productEnd(); }
+      if (DOCS[path]) docPage(DOCS[path]);
     }
     cookies();
   }
