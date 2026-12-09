@@ -334,11 +334,14 @@
     '.m2p-rail-view{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}',
     '.m2p-rail-view::-webkit-scrollbar{display:none}',
     '.m2p-rail-track{display:flex;width:max-content;gap:34px;padding:0 40px}',
-    '.m2p-rail-item{flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;width:150px;padding:0;margin:0;background:none;border:0;cursor:pointer;color:' + INK + '}',
-    '.m2p-rail-item img{width:150px;height:180px;object-fit:contain;display:block;transition:transform .45s cubic-bezier(.22,.9,.32,1)}',
+    // (each one worded like a product in the shop: its name on the left, its colour and price on the right)
+    '.m2p-rail-item{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:0;width:180px;padding:0;margin:0;background:none;border:0;cursor:pointer;color:' + INK + ';text-align:left}',
+    '.m2p-rail-item img{width:100%;height:216px;object-fit:contain;display:block;transition:transform .45s cubic-bezier(.22,.9,.32,1)}',
     '.m2p-rail-item:hover img{transform:scale(1.04)}',
-    '.m2p-rail-item span{font:400 9px/1.3 ' + F + ';letter-spacing:.04em;text-transform:uppercase;color:var(--m2-title)}',
-    '.m2p-rail-item em{font-style:normal;font:400 9px/1 ' + F + ';color:#979393}',
+    '.m2p-rail-ci{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-top:12px;font:400 11px/16px ' + F + ';letter-spacing:0;color:' + INK + '}',
+    '.m2p-rail-ci b{min-width:0;font-weight:400;text-transform:uppercase}',
+    '.m2p-rail-ci i{flex:none;font-style:normal;text-align:right}',
+    '@media (any-hover:hover){.m2p-rail-item:hover .m2p-rail-ci b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}}',
     // the sticky size + add on a phone
     '.m2p-bar{display:none}',
     '@media (max-width:' + NARROW + 'px){',
@@ -359,7 +362,8 @@
     // with the words above, --m2p-in being how far in the page sits)
     '  .m2p-rail{width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}',
     '  .m2p-rail-lab{padding:0 20px 14px calc(var(--m2p-in,0px) + 20px)}.m2p-rail-track{padding:0 calc(var(--m2p-in,0px) + 20px);gap:20px}',
-    '  .m2p-rail-item,.m2p-rail-item img{width:120px}.m2p-rail-item img{height:150px}',
+    '  .m2p-rail-item{width:140px}.m2p-rail-item img{height:168px}',
+    '  .m2p-rail-ci{margin-top:9px;font-size:9.5px;line-height:14px;gap:8px}',
     '  html.m2-pmode .shop-wrapper{padding-bottom:calc(var(--motorella-footer-h,90px) + 84px)!important}',
     '  .m2p-bar{display:flex;flex-direction:column;gap:5px;position:fixed;z-index:950;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}',
     '  html:not(.m2-pmode) .m2p-bar{display:none}',
@@ -1257,8 +1261,11 @@
         im.src = x.flat;
         im.alt = '';
         im.loading = 'lazy';
-        el('span', '', it, x.title);
-        el('em', '', it, x.price);
+        var ci = el('div', 'm2p-rail-ci', it);
+        el('b', '', ci, x.title);
+        var rr = el('i', '', ci);
+        if (x.color) el('div', '', rr, x.color.charAt(0).toUpperCase() + x.color.slice(1));
+        el('div', '', rr, x.price);
         it.addEventListener('click', function () { go(x.slug, true); });
       });
       if (!track.children.length) rail.style.display = 'none';
