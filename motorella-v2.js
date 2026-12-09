@@ -223,7 +223,7 @@
     '@media (any-hover:hover){.m2-ci-s button:hover{color:' + INK + ';text-decoration:underline}}',
     '.m2-ci-r{flex:none;text-align:right}',
     '.m2-ci-r div:last-child{color:' + INK + '}',
-    'html.m2.mh-shop .product-card.m2-off{display:none!important}',
+    'html.m2.mh-shop .product-card.m2-off,html.m2.mh-shop .product-card.m2-offc{display:none!important}',
     '@media (max-width:1100px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}',
     '@media (max-width:' + NARROW + 'px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:8px!important;row-gap:34px!important;margin-left:-12px!important;margin-right:-12px!important}',
     '  html.m2.mh-shop .product-card .product-image{aspect-ratio:4/5}',
@@ -248,6 +248,7 @@
     '.m2-fopts{display:flex;flex-direction:column;align-items:flex-start}',
     '.m2-fopts button{display:inline-flex;align-items:center;gap:7px;padding:0;margin:0;background:none;border:0;cursor:pointer;font:400 10px/24px ' + F + ';letter-spacing:.02em;text-transform:uppercase;color:' + INK + ';text-underline-offset:3px;text-decoration-thickness:1px;white-space:nowrap}',
     '.m2-fopts button:hover,.m2-fopts button.is-on{text-decoration:underline}',
+    '.m2-fgroup-col .m2-fopts{display:grid;grid-template-rows:repeat(5,auto);grid-auto-flow:column;grid-auto-columns:max-content;column-gap:30px}',
     '.m2-fsw{flex:none;width:7px;height:7px;border-radius:50%;background:var(--m2-sw,#8a8181);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}',
     '.m2-fsw.is-light{box-shadow:inset 0 0 0 1px rgba(0,0,0,.22)}',
     '.m2-ffoot{display:flex;justify-content:space-between;align-items:center;gap:40px;margin-top:20px}',
@@ -266,7 +267,9 @@
     '  .m2-strip .m2-lines button,.m2-strip .m2-fbtn{font-size:10px}',
     '  .m2-strip .m2-filter{margin:0}',
     '  .m2-strip .m2-fmenu{left:auto;right:0;max-width:calc(100vw - 24px);padding:18px 18px 14px}',
-    '  .m2-strip .m2-fcols{column-gap:30px}',
+    '  .m2-strip .m2-fcols{display:flex;flex-wrap:wrap;column-gap:30px;row-gap:18px}',
+    '  .m2-strip .m2-fgroup-col{flex-basis:100%}',
+    '  .m2-strip .m2-fgroup-col .m2-fopts{column-gap:22px}',
     '}',
 
     // ---- a product's own page
@@ -1029,7 +1032,7 @@
     function count() {
       words();
       arrows();
-      var n = cards().filter(function (c) { return c.style.display !== 'none' && !c.classList.contains('m2-off'); }).length;
+      var n = cards().filter(function (c) { return c.style.display !== 'none' && !c.classList.contains('m2-off') && !c.classList.contains('m2-offc'); }).length;
       var ce = document.querySelector('[data-product-count]') || document.querySelector('.text-block-5');
       if (ce && ce.textContent !== String(n)) ce.textContent = n;
       if (!none) none = el('div', 'm2-none', null, 'No products here yet');
@@ -1059,6 +1062,21 @@
       else target = idx ? STATE[(idx - 1) % STATE.length] : '';
       for (var i = 0; i < 5 && (d.getAttribute('data-mtla-state') || '') !== target; i++) d.click();
     }
+    // every colour the filter offers (name, swatch, light enough to need an outline)
+    var COLOURS = [['Beige', '#d9c9a7'], ['Black', '#242121'], ['Blue', '#2c55d3'], ['Brown', '#6b5444'], ['Gold', '#c7a034'],
+      ['Grey', '#8a8181'], ['Green', '#2f8a46'], ['Multicolour', 'conic-gradient(#e0413a 0 25%,#f0c419 0 50%,#2f8a46 0 75%,#2c55d3 0)'], ['Navy', '#1f2a5c'],
+      ['Pink', '#f0b6c4', 1], ['Purple', '#8a52c4'], ['Red', '#d8322e'], ['White', '#ffffff', 1], ['Yellow', '#f0d01f', 1]];
+    // a colour the shop doesn't carry yet: every product steps aside (the count and "No products here yet" follow)
+    var colOver = '';
+    function setColOver(k) {
+      colOver = k;
+      cards().forEach(function (c) {
+        var v = norm(c.getAttribute('data-product-color')).toLowerCase();
+        if (v === 'gray') v = 'grey';
+        c.classList.toggle('m2-offc', !!k && v !== k);
+      });
+      count();
+    }
     var fsets = [];
     function filterUI(parent) {
       var w = el('div', 'm2-filter', parent);
@@ -1071,30 +1089,31 @@
       var colsBox = el('div', 'm2-fcols', menu);
       var set = { b: b, menu: menu, groups: [] };
       [['View', 'viewer', ['Flat', 'On body', 'Colourways']], ['Type', 'type', null], ['Colour', 'color', null]].forEach(function (g) {
-        var list = g[2] || ['All'].concat(values(g[1] === 'type' ? 'data-product-type' : 'data-product-color'));
-        if (!g[2] && list.length < 2) return;
-        var box = el('div', 'm2-fgroup', colsBox);
+        var isCol = g[1] === 'color';
+        var have = isCol ? values('data-product-color').map(function (v) { return v.toLowerCase() === 'gray' ? 'grey' : v.toLowerCase(); }) : null;
+        // colours: the full list (even ones not in the shop yet); the ones the shop has go through the page's own
+        // filter, the others simply show that nothing is there yet
+        var list = isCol ? ['All'].concat(COLOURS.map(function (c) { return c[0]; })) : (g[2] || ['All'].concat(values('data-product-type')));
+        if (!isCol && !g[2] && list.length < 2) return;
+        var box = el('div', 'm2-fgroup' + (isCol ? ' m2-fgroup-col' : ''), colsBox);
         el('div', 'm2-flab', box, g[0]);
         var opts = el('div', 'm2-fopts', box);
         var bs = list.map(function (label, i) {
           var o = btn('', opts);
-          if (g[1] === 'color') {
-            // a round swatch beside each colour; "All" carries them all
+          if (isCol && i) {
             var sw = el('span', 'm2-fsw', o);
-            var key = label.toLowerCase();
-            if (i) {
-              sw.style.setProperty('--m2-sw', HEX[key] || '#8a8181');
-              if (key === 'white') sw.classList.add('is-light');
-            } else {
-              var hs = list.slice(1).map(function (c) { return HEX[c.toLowerCase()] || '#8a8181'; });
-              var stops = hs.map(function (h, n) { return h + ' ' + Math.round(n / hs.length * 360) + 'deg ' + Math.round((n + 1) / hs.length * 360) + 'deg'; });
-              sw.style.setProperty('--m2-sw', hs.length > 1 ? 'conic-gradient(' + stops.join(',') + ')' : hs[0] || '#8a8181');
-            }
+            sw.style.setProperty('--m2-sw', COLOURS[i - 1][1]);
+            if (COLOURS[i - 1][2]) sw.classList.add('is-light');
           }
           el('span', '', o, label);
           o.addEventListener('click', function (e) {
             e.stopPropagation();
-            want(g[1], i);
+            if (isCol) {
+              var key = i ? label.toLowerCase() : '';
+              var at = key ? have.indexOf(key) : -1;
+              if (!key || at >= 0) { setColOver(''); want('color', at + 1); }
+              else { want('color', 0); setColOver(key); }
+            } else want(g[1], i);
             // the page swaps the cards a moment later: read every state back once it has
             setTimeout(syncFilter, 30);
             setTimeout(function () { syncFilter(); count(); }, 260);
@@ -1102,13 +1121,20 @@
           });
           return o;
         });
-        set.groups.push({ role: g[1], bs: bs });
+        var grp = { role: g[1], bs: bs };
+        if (isCol) grp.at = function () {
+          if (colOver) return list.map(function (x) { return x.toLowerCase(); }).indexOf(colOver);
+          var k = stateOf('color');
+          return k ? list.map(function (x) { return x.toLowerCase(); }).indexOf(have[k - 1]) : 0;
+        };
+        set.groups.push(grp);
       });
       var foot = el('div', 'm2-ffoot', menu);
       var reset = set.reset = btn('m2-freset', foot, 'Reset all');
       reset.addEventListener('click', function (e) {
         e.stopPropagation();
         ['viewer', 'type', 'color'].forEach(function (r) { want(r, 0); });
+        setColOver('');
         syncTypeUrl('');
         setTimeout(syncFilter, 30);
         setTimeout(function () { syncFilter(); count(); }, 260);
@@ -1137,10 +1163,10 @@
     function syncFilter() {
       fsets.forEach(function (s) {
         s.groups.forEach(function (g) {
-          var at = stateOf(g.role);
+          var at = g.at ? g.at() : stateOf(g.role);
           g.bs.forEach(function (o, i) { o.classList.toggle('is-on', i === at); });
         });
-        if (s.reset) s.reset.classList.toggle('is-live', s.groups.some(function (g) { return stateOf(g.role) > 0; }));
+        if (s.reset) s.reset.classList.toggle('is-live', !!colOver || s.groups.some(function (g) { return stateOf(g.role) > 0; }));
       });
     }
     function syncTypeUrl(t) {
@@ -1669,7 +1695,7 @@
   // image with the class nullwrk-photo on the About page (changed in Webflow each collection); until one is set, the
   // stand-in below is used.
   var NW = {
-    photo: 'https://d2ol7oe51mr4n9.cloudfront.net/user_37rM5MKDTigahhjI4yQJMOQzK2I/f713b43e-938d-4dd2-a03f-c1494bfbe875.jpg',
+    photo: 'https://d2ol7oe51mr4n9.cloudfront.net/user_37rM5MKDTigahhjI4yQJMOQzK2I/623f35eb-3a08-444e-8400-140518c5fc3f.jpg',
     mail: 'info@motorella.com',
     ig: 'https://www.instagram.com/nullwrk/',
     brandIg: 'https://www.instagram.com/motorella.us/',
