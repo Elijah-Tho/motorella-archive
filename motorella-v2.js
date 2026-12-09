@@ -10,7 +10,7 @@
  * - Shipping / Contact / Socials open a frosted white INFORMATION panel (tabs, OK), still draggable.
  * - The dropdown cart is white and opaque: bordered pictures, colour and size under each price, the total and the
  *   shipping line at the foot, a black Checkout. It still grows with what is in it.
- * - Shop: four columns of large pictures; COLLECTION 01, the count and the filter stay put while the page scrolls
+ * - Shop: six columns (Julie Kegels proportions), the words and arrows on a card show while it is pointed at; COLLECTION 01, the count and the filter stay put while the page scrolls
  *   (on a phone only the MOTORELLA / NULLWRK buttons and the filter stay). The fabric button is now a FILTER text
  *   menu doing the same three things (view, type, colour). MOTORELLA / NULLWRK pick a line: a card's line is its
  *   data-product-line (motorella when it has none), ready for Shopify's collections or tags later.
@@ -177,12 +177,12 @@
     '@media (max-width:' + NARROW + 'px){.m2c{right:10px;top:calc(44px + env(safe-area-inset-top,0px))}}',
 
     // ---- shop: the grid
-    'html.m2.mh-shop .product-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;column-gap:clamp(20px,2.4vw,46px)!important;row-gap:clamp(48px,5vw,92px)!important;',
+    'html.m2.mh-shop .product-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;column-gap:clamp(12px,1.05vw,26px)!important;row-gap:clamp(20px,1.55vw,36px)!important;',
     '  width:auto!important;max-width:none!important;margin-left:-10px!important;margin-right:-10px!important;padding-top:0!important;grid-auto-rows:auto!important;grid-template-rows:none!important}',
     // (Webflow pins each card to a cell of its old eight-column grid: they flow freely in the new one)
     'html.m2.mh-shop .product-grid > *{grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:stretch!important;align-self:start!important}',
-    'html.m2.mh-shop .product-card{min-width:0!important;width:auto!important;max-width:none!important;height:auto!important;align-items:center}',
-    'html.m2.mh-shop .product-card .product-image{width:100%!important;height:auto!important;aspect-ratio:5/6;object-fit:contain!important;max-width:none!important;max-height:none!important}',
+    'html.m2.mh-shop .product-card{position:relative!important;min-width:0!important;width:auto!important;max-width:none!important;height:auto!important;align-items:center}',
+    'html.m2.mh-shop .product-card .product-image{width:100%!important;height:auto!important;aspect-ratio:2/3;object-fit:contain!important;max-width:none!important;max-height:none!important;transform:none!important}',
     // (wide screens: a white band under the header and the sidebar, so the products pass under them as they scroll)
     '.m2-veil{display:none}',
     '@media (min-width:' + (NARROW + 1) + 'px){html.m2.mh-shop:not(.m2-pmode) .m2-veil{display:block;position:fixed;left:0;right:0;top:0;height:178px;z-index:55;pointer-events:none;',
@@ -190,7 +190,20 @@
     '  html.m2.mh-shop .sidebar{z-index:60!important}}',
     'html.m2.mh-shop .product-card{align-items:stretch!important}',
     'html.m2.mh-shop .product-card .product-meta,html.m2.mh-shop .product-card .product-price,html.m2.mh-shop .product-card .product-sizes{display:none!important}',
-    '.m2-ci{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;width:100%;margin-top:12px;font:400 10px/1.4 ' + F + ';letter-spacing:.01em;color:' + INK + ';text-align:left}',
+    '.m2-ci{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;width:100%;margin-top:12px;font:400 11px/16px ' + F + ';letter-spacing:0;color:' + INK + ';text-align:left}',
+    // (the arrows over a card's picture: through its pictures, on a computer, while pointed at)
+    '.m2-arrs{display:none}',
+    '@media (hover:hover) and (min-width:' + (NARROW + 1) + 'px){',
+    '  html.m2.mh-shop .m2-ci{opacity:0;transition:opacity .2s ease}',
+    '  html.m2.mh-shop .product-card:hover .m2-ci,html.m2.mh-shop .product-card:focus-within .m2-ci{opacity:1}',
+    '  html.m2.mh-shop .m2-arrs{display:flex;position:absolute;left:0;top:0;width:100%;aspect-ratio:2/3;align-items:center;justify-content:space-between;pointer-events:none;opacity:0;transition:opacity .2s ease;z-index:2}',
+    '  html.m2.mh-shop .product-card:hover .m2-arrs,html.m2.mh-shop .m2-arrs:focus-within{opacity:1}',
+    '  html.m2.mh-shop .m2-arrs.is-one{display:none}',
+    '  .m2-arr{pointer-events:auto;display:flex;align-items:center;justify-content:center;width:34px;height:52px;padding:0;margin:0;background:none;border:0;cursor:pointer;color:' + INK + '}',
+    '  .m2-arr svg{display:block;width:7px;height:12px;transition:transform .2s ease}',
+    '  .m2-arr[data-dir="-1"]:hover svg{transform:translateX(-2px)}.m2-arr[data-dir="1"]:hover svg{transform:translateX(2px)}',
+    '  .m2-arr:focus-visible{outline:1px solid ' + INK + ';outline-offset:-6px}',
+    '}',
     '.m2-ci-l{min-width:0}',
     '.m2-ci-t{text-transform:uppercase;color:' + INK + '}',
     '.m2-ci-s{display:flex;flex-wrap:wrap;gap:0 8px;color:#8c8c8c}',
@@ -199,7 +212,7 @@
     '.m2-ci-r{flex:none;text-align:right}',
     '.m2-ci-r div:last-child{color:' + INK + '}',
     'html.m2.mh-shop .product-card.m2-off{display:none!important}',
-    '@media (max-width:980px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}',
+    '@media (max-width:1100px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}',
     '@media (max-width:' + NARROW + 'px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:8px!important;row-gap:34px!important;margin-left:-12px!important;margin-right:-12px!important}',
     '  html.m2.mh-shop .product-card .product-image{aspect-ratio:4/5}',
     '  .m2-ci{margin-top:9px;font-size:9.5px;gap:8px}}',
@@ -821,9 +834,55 @@
         el('div', '', r, price);
       });
     }
+    // ---- the arrows over a card's picture (computers): its flat, then on body, then the back
+    var CHEV = function (d) { return '<svg viewBox="0 0 7 12" aria-hidden="true"><path d="' + (d < 0 ? 'M6.5.5 1 6l5.5 5.5' : 'M.5.5 6 6 .5 11.5') + '" fill="none" stroke="currentColor" stroke-width="1"/></svg>'; };
+    function pics(c) {
+      var flat = c.getAttribute('data-product-image-flat') || c.__m2flat || '';
+      return [flat, c.getAttribute('data-product-image-model'), c.getAttribute('data-product-image-alt')].filter(function (u, i, a) { return u && a.indexOf(u) === i; });
+    }
+    function arrows() {
+      cards().forEach(function (c) {
+        var ps = pics(c);
+        var box = c.__m2arrs;
+        if (!box) {
+          box = c.__m2arrs = el('div', 'm2-arrs', c);
+          [-1, 1].forEach(function (d) {
+            var b = btn('m2-arr', box);
+            b.setAttribute('data-dir', String(d));
+            b.setAttribute('aria-label', d < 0 ? 'Previous picture' : 'Next picture');
+            b.innerHTML = CHEV(d);
+          });
+          c.addEventListener('mouseenter', function () {
+            if (c.__m2pre) return;
+            c.__m2pre = true;
+            pics(c).forEach(function (u) { var i = new Image(); i.src = u; });
+          });
+        }
+        box.classList.toggle('is-one', ps.length < 2);
+      });
+    }
+    function step(c, d) {
+      var im = c.querySelector('.product-image'), ps = pics(c);
+      if (!im || ps.length < 2) return;
+      var i = ps.indexOf(im.getAttribute('src') || '');
+      var next = ps[((i < 0 ? 0 : i) + d + ps.length) % ps.length];
+      im.removeAttribute('srcset');
+      im.removeAttribute('sizes');
+      im.src = next;
+    }
+    window.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('.m2-arr');
+      var c = a && a.closest('.product-card');
+      if (!c) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      step(c, +a.getAttribute('data-dir'));
+    }, true);
+
     var none = null;
     function count() {
       words();
+      arrows();
       var n = cards().filter(function (c) { return c.style.display !== 'none' && !c.classList.contains('m2-off'); }).length;
       var ce = document.querySelector('[data-product-count]') || document.querySelector('.text-block-5');
       if (ce && ce.textContent !== String(n)) ce.textContent = n;
@@ -1244,7 +1303,7 @@
     window.addEventListener('click', function (e) {
       var c = e.target.closest && e.target.closest('.product-card');
       if (!c) return;
-      if (e.target.closest('[data-size-toggle],.mtla-color-picker,.mtla-color-dot')) return;
+      if (e.target.closest('[data-size-toggle],.mtla-color-picker,.mtla-color-dot,.m2-arr')) return;
       // (a size under a card adds it to the cart from a computer; a finger's tap anywhere on the card opens the product)
       var sz = lastPtr === 'touch' ? null : e.target.closest('[data-m2-size]') || e.target.closest('[data-size]');
       if (sz) {
