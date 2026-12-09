@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.1/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.2/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -34,7 +34,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.1/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.2/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -178,7 +178,8 @@
 
     // ---- shop: the grid
     'html.m2.mh-shop .product-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;column-gap:clamp(12px,1.05vw,26px)!important;row-gap:clamp(20px,1.55vw,36px)!important;',
-    '  width:auto!important;max-width:none!important;margin-left:-10px!important;margin-right:-10px!important;padding-top:0!important;grid-auto-rows:auto!important;grid-template-rows:none!important}',
+    // (its edges sit about 2.4% of the window in from each side, as Julie Kegels does; the page itself is padded 30px)
+    '  width:auto!important;max-width:none!important;margin-left:calc(max(16px,2.36vw) - 30px)!important;margin-right:calc(max(16px,2.36vw) - 30px)!important;padding-top:0!important;grid-auto-rows:auto!important;grid-template-rows:none!important}',
     // (Webflow pins each card to a cell of its old eight-column grid: they flow freely in the new one)
     'html.m2.mh-shop .product-grid > *{grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:stretch!important;align-self:start!important}',
     'html.m2.mh-shop .product-card{position:relative!important;min-width:0!important;width:auto!important;max-width:none!important;height:auto!important;align-items:center}',
