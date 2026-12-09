@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.10/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.11/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.10/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.11/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -441,7 +441,7 @@
     '.m2n-text b{font-weight:400}',
     '.m2n-text a{color:inherit;text-decoration:none;text-underline-offset:2px;text-decoration-thickness:1px}',
     '.m2n-text a:hover{text-decoration:underline}',
-    '.m2n-photo{align-self:center;flex:none;width:150px;aspect-ratio:4/5;margin:70px 0 0;padding:0;overflow:hidden;background:#f3f3f3}',
+    '.m2n-photo{align-self:center;flex:none;width:118px;aspect-ratio:4/5;margin:70px 0 0;padding:0;overflow:hidden;background:#f3f3f3}',
     '.m2n-photo img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(8px);transition:opacity .6s ease,filter .7s ease}',
     '.m2n-photo img.is-in{opacity:1;filter:none}',
 
@@ -465,7 +465,7 @@
     '  .m2f{flex-direction:column;align-items:stretch;gap:36px;padding:48px 20px 0}',
     '  .m2f-mark{align-self:flex-end;width:150px}',
     '  .m2n{min-height:0;padding:80px 20px 40px}',
-    '  .m2n-photo{width:124px;margin-top:56px}',
+    '  .m2n-photo{width:96px;margin-top:56px}',
     '  .m2d{padding:96px 20px 56px;font-size:11px}',
     '  .m2d-about .m2d-body p{font-size:13.5px;margin-bottom:22px}',
     '  html.m2-doc .m2n{min-height:0;padding-top:40px}',
