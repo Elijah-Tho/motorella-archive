@@ -93,10 +93,10 @@
     '.m2h-cart .header-cart{display:flex!important;align-items:center;gap:10px;position:static!important;margin:0!important;padding:0!important;transform:none!important;color:inherit}',
     '.m2h-cart .cart-toggle{font:400 11px/1 ' + F + '!important;letter-spacing:.02em!important;text-transform:uppercase;color:inherit!important;cursor:pointer}',
     '.m2h-cart .cart-toggle:hover{text-decoration:underline;text-underline-offset:2px}',
-    '.m2h-cart .mini-cart-box{min-width:0!important;width:auto!important;max-width:220px;height:22px!important;border:1px solid currentColor!important;border-color:color-mix(in srgb,currentColor 35%,transparent)!important;',
-    '  background:none!important;cursor:pointer;overflow:hidden;display:flex;align-items:center}',
-    '.m2h-cart .mini-cart-box:empty,.m2h-cart .mini-cart-box:not(:has(.mini-cart-thumb)){width:72px!important}',
-    '.m2h-cart .mini-cart-thumb{width:22px!important;height:22px!important;padding:2px!important;border-right:1px solid rgba(0,0,0,.1)!important}',
+    // (the little cart keeps its own size: a 190px box of 20px pictures, 96px on a phone)
+    '.m2h-cart .mini-cart-box{display:flex!important;align-items:stretch!important;width:190px!important;min-width:190px!important;max-width:190px!important;height:22px!important;min-height:22px!important;max-height:22px!important;',
+    '  padding:0!important;margin:0!important;box-sizing:border-box!important;border:1px solid currentColor!important;border-color:color-mix(in srgb,currentColor 35%,transparent)!important;background:none!important;cursor:pointer;overflow:hidden!important}',
+    '.m2h-cart .mini-cart-thumb{display:block!important;flex:none!important;width:20px!important;min-width:20px!important;max-width:20px!important;height:100%!important;min-height:100%!important;max-height:100%!important;padding:2px!important;margin:0!important;box-sizing:border-box!important;object-fit:contain!important;border-right:1px solid color-mix(in srgb,currentColor 18%,transparent)!important}',
     '.m2h-cart .mini-cart-plus{width:7px!important;height:7px!important;margin:0 8px!important;filter:var(--m2-plus,none)}',
     '.m2h-cart [data-ink=dark] .mini-cart-plus,.m2h-cart[data-ink=dark] .mini-cart-plus{--m2-plus:invert(1)}',
     // the menu panel
@@ -118,7 +118,7 @@
     '.m2m.is-open .m2m-line{opacity:1;transform:none}',
     '@media (max-width:' + NARROW + 'px){',
     '  .m2m span{font-size:12px;line-height:25px}',
-    '  .m2h-menu{left:16px}.m2h-cart{right:14px}.m2h-cart .mini-cart-box{max-width:110px}',
+    '  .m2h-menu{left:16px}.m2h-cart{right:14px}.m2h-cart .mini-cart-box{width:96px!important;min-width:96px!important;max-width:96px!important}',
     '  .m2m{left:8px;right:8px;width:auto;min-height:0;padding:50px 12px 22px}',
     '  .m2m-cols{grid-template-columns:1fr;gap:20px}',
     '  .m2m a,.m2m button{font-size:12px;line-height:25px}',
@@ -184,16 +184,25 @@
     'html.m2.mh-shop .product-grid > *{grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:stretch!important;align-self:start!important}',
     'html.m2.mh-shop .product-card{position:relative!important;min-width:0!important;width:auto!important;max-width:none!important;height:auto!important;align-items:center}',
     'html.m2.mh-shop .product-card .product-image{width:100%!important;height:auto!important;aspect-ratio:2/3;object-fit:contain!important;max-width:none!important;max-height:none!important;transform:none!important}',
-    // (wide screens: a white band under the header and the sidebar, so the products pass under them as they scroll)
-    '.m2-veil{display:none}',
-    '@media (min-width:' + (NARROW + 1) + 'px){html.m2.mh-shop:not(.m2-pmode) .m2-veil{display:block;position:fixed;left:0;right:0;top:0;height:178px;z-index:55;pointer-events:none;',
-    '  background:linear-gradient(#fff 0,#fff 150px,rgba(255,255,255,0) 178px)}',
-    '  html.m2.mh-shop .sidebar{z-index:60!important}}',
+    // (wide screens: the products pass straight under the header and the sidebar's words as they scroll, no band)
+    '.m2-veil{display:none!important}',
+    '@media (min-width:' + (NARROW + 1) + 'px){html.m2.mh-shop .sidebar{z-index:60!important}}',
     'html.m2.mh-shop .product-card{align-items:stretch!important}',
     'html.m2.mh-shop .product-card .product-meta,html.m2.mh-shop .product-card .product-price,html.m2.mh-shop .product-card .product-sizes{display:none!important}',
     '.m2-ci{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;width:100%;margin-top:12px;font:400 11px/16px ' + F + ';letter-spacing:0;color:' + INK + ';text-align:left}',
     // (the arrows over a card's picture: through its pictures, on a computer, while pointed at)
     '.m2-arrs{display:none}',
+    // (the products come in one by one, blurred and fading, once the page is showing: see reveal())
+    'html.m2.mh-shop .product-card:not(.m2-in){opacity:0!important;-webkit-filter:blur(12px)!important;filter:blur(12px)!important;transform:translateY(-28px)!important}',
+    'html.m2.mh-shop .product-card{transition:opacity 450ms ease,filter 450ms ease,transform 450ms ease}',
+    // (the cart reminder, on a computer: smaller, its right edge under the cart's)
+    '@media (min-width:' + (NARROW + 1) + 'px){',
+    '  html.m2 .mh-note{width:236px!important;left:auto!important;right:24px!important;gap:8px!important;padding:7px 10px 8px 7px!important;border-radius:12px!important}',
+    '  html.m2 .mh-note-icon{width:24px!important;height:24px!important;border-radius:6px!important}',
+    '  html.m2 .mh-note-head b{font-size:11px!important;line-height:14px!important}',
+    '  html.m2 .mh-note-head span{font-size:9.5px!important;line-height:14px!important}',
+    '  html.m2 .mh-note-msg{font-size:11px!important;line-height:14px!important}',
+    '}',
     '@media (hover:hover) and (min-width:' + (NARROW + 1) + 'px){',
     '  html.m2.mh-shop .m2-ci{opacity:0;transition:opacity .2s ease}',
     '  html.m2.mh-shop .product-card:hover .m2-ci,html.m2.mh-shop .product-card:focus-within .m2-ci{opacity:1}',
@@ -887,6 +896,43 @@
       e.stopImmediatePropagation();
       step(c, +a.getAttribute('data-dir'));
     }, true);
+
+    // ---- the products come in one at a time (blur and fade, a little drop) as they come into sight. The page's own
+    // version ran while the page was still hidden, so it went unseen: this one starts once the page is showing.
+    (function reveal() {
+      var list = cards();
+      if (!('IntersectionObserver' in window) || reduce) { list.forEach(function (c) { c.classList.add('m2-in'); }); return; }
+      var queue = [], timer = 0, io;
+      function flush() {
+        timer = 0;
+        var q = queue.sort(function (a, b) { return list.indexOf(a) - list.indexOf(b); });
+        queue = [];
+        q.forEach(function (c, i) { setTimeout(function () { c.classList.add('m2-in'); }, i * 70); });
+      }
+      function begin() {
+        io = new IntersectionObserver(function (es) {
+          es.forEach(function (e) {
+            if (!e.isIntersecting || e.target.classList.contains('m2-in')) return;
+            queue.push(e.target);
+            io.unobserve(e.target);
+          });
+          if (queue.length && !timer) timer = setTimeout(flush, 60);
+        }, { rootMargin: '0px 0px -3% 0px' });
+        list.forEach(function (c) { io.observe(c); });
+        // (a safety net: nothing stays hidden if the observer never answers)
+        setTimeout(function () {
+          list.forEach(function (c) {
+            var r = c.getBoundingClientRect();
+            if (!c.classList.contains('m2-in') && r.height && r.top < innerHeight && r.bottom > 0) c.classList.add('m2-in');
+          });
+        }, 4000);
+      }
+      (function wait(n) {
+        var op = parseFloat(getComputedStyle(document.body).opacity);
+        if (op > 0.98 || n > 70) return setTimeout(begin, 60);
+        setTimeout(function () { wait(n + 1); }, 50);
+      })(0);
+    })();
 
     var none = null;
     function count() {
