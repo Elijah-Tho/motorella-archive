@@ -61,12 +61,15 @@
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ------------------------------------------------------------------------------------------------ styles
-  var PANEL_BG = 'rgba(252,252,252,.9)';
-  var PANEL_BLUR = '-webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)';
+  var PANEL_BG = 'rgba(249,249,249,.92)';
+  var LIFT = 'box-shadow:0 12px 40px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04)';
+  var PANEL_BLUR = '-webkit-backdrop-filter:blur(9px) saturate(1.1);backdrop-filter:blur(9px) saturate(1.1)';
   var CSS = [
     // Arial everywhere (Webflow's styles and the page embeds included)
     'html.m2 body,html.m2 body *:not(svg):not(path){font-family:' + F + '!important}',
     'html.m2{--m2-ink:#111;--m2-soft:#6e6e6e;--m2-line:rgba(0,0,0,.12);--m2-title:#5f5a5a}',
+    'html.m2:not(.m2-landing),html.m2:not(.m2-landing) body,html.m2 .shop-wrapper,html.m2 .shop-body{background-color:#fff!important}',
+    'html.m2 .motorella-material,html.m2 .motorella-material-png{display:none!important}',
 
     // ---- the header: no bar, three things floating over the page
     'html.m2 .mh{display:none!important}',
@@ -91,7 +94,7 @@
     '.m2h-cart [data-ink=dark] .mini-cart-plus,.m2h-cart[data-ink=dark] .mini-cart-plus{--m2-plus:invert(1)}',
     // the menu panel
     '.m2m{position:fixed;left:28px;top:calc(12px + env(safe-area-inset-top,0px));z-index:1001;width:calc(50vw + 30px);min-height:410px;box-sizing:border-box;',
-    '  padding:56px 10px 24px;background:' + PANEL_BG + ';' + PANEL_BLUR + ';color:' + INK + ';',
+    '  padding:56px 10px 24px;background:' + PANEL_BG + ';' + PANEL_BLUR + ';' + LIFT + ';color:' + INK + ';',
     '  opacity:0;visibility:hidden;transform:translateY(-6px);filter:blur(4px);pointer-events:none;',
     '  transition:opacity .35s ease,transform .45s cubic-bezier(.2,.75,.15,1),filter .4s ease,visibility 0s linear .45s}',
     '.m2m.is-open{opacity:1;visibility:visible;transform:none;filter:none;pointer-events:auto;transition:opacity .35s ease,transform .45s cubic-bezier(.2,.75,.15,1),filter .4s ease,visibility 0s}',
@@ -120,7 +123,7 @@
     // ---- the information panel
     'html.m2 .info-window{display:none!important}',
     '.m2i{position:fixed;z-index:1003;left:57.3vw;top:20.4vh;width:512px;height:405px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);box-sizing:border-box;',
-    '  display:flex;flex-direction:column;background:' + PANEL_BG + ';' + PANEL_BLUR + ';color:' + INK + ';',
+    '  display:flex;flex-direction:column;background:' + PANEL_BG + ';' + PANEL_BLUR + ';' + LIFT + ';color:' + INK + ';',
     '  opacity:0;visibility:hidden;transform:translateY(8px);filter:blur(5px);touch-action:none;-webkit-user-select:none;user-select:none;',
     '  transition:opacity .35s ease,transform .45s cubic-bezier(.2,.75,.15,1),filter .4s ease,visibility 0s linear .45s}',
     '.m2i.is-open{opacity:1;visibility:visible;transform:none;filter:none;transition:opacity .35s ease,transform .45s cubic-bezier(.2,.75,.15,1),filter .4s ease,visibility 0s}',
@@ -144,7 +147,7 @@
     'html.m2 #motorella-cart{display:none!important}',
     '.m2c{position:fixed;z-index:1004;right:20px;top:calc(46px + env(safe-area-inset-top,0px));width:300px;max-width:calc(100vw - 24px);box-sizing:border-box;',
     '  height:var(--m2c-h,240px);max-height:calc(100vh - 66px);max-height:calc(100svh - 66px);display:flex;flex-direction:column;',
-    '  background:rgba(255,255,255,.94);' + PANEL_BLUR + ';color:' + INK + ';opacity:0;visibility:hidden;transform:translateY(-8px);filter:blur(4px);',
+    '  background:rgba(250,250,250,.95);' + PANEL_BLUR + ';' + LIFT + ';color:' + INK + ';opacity:0;visibility:hidden;transform:translateY(-8px);filter:blur(4px);',
     '  transition:opacity .35s ease,transform .35s ease,filter .4s ease,height .4s cubic-bezier(.22,.9,.32,1),visibility 0s linear .4s}',
     '.m2c.is-open{opacity:1;visibility:visible;transform:none;filter:none;transition:opacity .35s ease,transform .35s ease,filter .4s ease,height .4s cubic-bezier(.22,.9,.32,1),visibility 0s}',
     '.m2c-top{flex:none;padding:9px 11px 0;text-align:right;font:400 10px/1 ' + F + ';letter-spacing:.02em}',
@@ -170,18 +173,23 @@
     '@media (max-width:' + NARROW + 'px){.m2c{right:10px;top:calc(44px + env(safe-area-inset-top,0px))}}',
 
     // ---- shop: the grid
-    'html.m2.mh-shop .product-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;column-gap:30px!important;row-gap:64px!important;',
-    '  width:auto!important;max-width:none!important;margin-left:300px!important;margin-right:0!important;grid-auto-rows:auto!important;grid-template-rows:none!important}',
+    'html.m2.mh-shop .product-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;column-gap:clamp(20px,2.4vw,46px)!important;row-gap:clamp(48px,5vw,92px)!important;',
+    '  width:auto!important;max-width:none!important;margin-left:-10px!important;margin-right:-10px!important;padding-top:0!important;grid-auto-rows:auto!important;grid-template-rows:none!important}',
     // (Webflow pins each card to a cell of its old eight-column grid: they flow freely in the new one)
     'html.m2.mh-shop .product-grid > *{grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:stretch!important;align-self:start!important}',
     'html.m2.mh-shop .product-card{min-width:0!important;width:auto!important;max-width:none!important;height:auto!important;align-items:center}',
-    'html.m2.mh-shop .product-card .product-image{width:100%!important;height:auto!important;aspect-ratio:4/5;object-fit:contain!important;max-width:none!important}',
+    'html.m2.mh-shop .product-card .product-image{width:100%!important;height:auto!important;aspect-ratio:5/6;object-fit:contain!important;max-width:none!important;max-height:none!important}',
+    // (wide screens: a white band under the header and the sidebar, so the products pass under them as they scroll)
+    '.m2-veil{display:none}',
+    '@media (min-width:' + (NARROW + 1) + 'px){html.m2.mh-shop:not(.m2-pmode) .m2-veil{display:block;position:fixed;left:0;right:0;top:0;height:178px;z-index:55;pointer-events:none;',
+    '  background:linear-gradient(#fff 0,#fff 150px,rgba(255,255,255,0) 178px)}',
+    '  html.m2.mh-shop .sidebar{z-index:60!important}}',
     'html.m2.mh-shop .product-card .product-meta{justify-content:center;width:100%;margin-top:14px}',
     'html.m2.mh-shop .product-card .product-title{font:400 10.5px/1.3 ' + F + '!important;letter-spacing:.04em!important;color:var(--m2-title)!important;text-align:center}',
     'html.m2.mh-shop .product-card .product-price{font:400 10.5px/1.5 ' + F + '!important;letter-spacing:.04em!important;color:#979393!important;text-align:center;width:100%}',
     'html.m2.mh-shop .product-card.m2-off{display:none!important}',
     '@media (max-width:1280px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}',
-    '@media (max-width:980px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;margin-left:250px!important}}',
+    '@media (max-width:980px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}',
     '@media (max-width:' + NARROW + 'px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:14px!important;row-gap:40px!important;margin-left:0!important}}',
     '.m2-none{grid-column:1/-1;padding:80px 0;text-align:center;font:400 10px/1.5 ' + F + ';letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a}',
     // the sidebar: the old fabric button goes (its dots still do the work, out of sight)
@@ -206,7 +214,7 @@
     '@media (max-width:' + NARROW + 'px){',
     '  html.m2.mh-shop .sidebar .m2-lines,html.m2.mh-shop .sidebar .m2-filter{display:none}',
     '  .m2-strip{display:flex;position:sticky;top:calc(44px + env(safe-area-inset-top,0px));z-index:50;align-items:center;justify-content:space-between;',
-    '    margin:0 -20px 18px;padding:0 20px;height:34px;background:rgba(241,241,241,.86);' + PANEL_BLUR + '}',
+    '    margin:0 -20px 18px;padding:0 20px;height:34px;background:rgba(255,255,255,.9);' + PANEL_BLUR + '}',
     '  .m2-strip .m2-lines{margin-left:0}',
     '  .m2-strip .m2-lines button,.m2-strip .m2-fbtn{font-size:10px}',
     '  .m2-strip .m2-filter{margin:0}',
@@ -216,7 +224,7 @@
     // ---- a product's own page
     'html.m2-pmode .shop-body,html.m2-pmode .sidebar,html.m2-pmode .m2-strip{display:none!important}',
     'html.m2-pmode #product-view,html.m2-pmode .motorella-material{display:none!important}',
-    '.m2p{display:none;position:relative;background:#f1f1f1;color:' + INK + '}',
+    '.m2p{display:none;position:relative;background:#fff;color:' + INK + '}',
     'html.m2-pmode .m2p{display:block}',
     'html.m2-pmode .shop-wrapper{padding-bottom:var(--motorella-footer-h,90px)!important;min-height:100vh}',
     '.m2p-grid{display:grid;grid-template-columns:56vw 1fr;align-items:start}',
@@ -230,7 +238,12 @@
     '.m2p-dot{display:block;width:9px;height:9px;padding:0;margin:0;border:0;border-radius:0;cursor:pointer;background:var(--m2-sq,#8a8181);opacity:.28;transition:opacity .25s ease,transform .25s ease}',
     '.m2p-dot:hover{opacity:.6}.m2p-dot.is-on{opacity:1}',
     '.m2p-side{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center}',
-    '.m2p-info{width:340px;max-width:100%;margin-left:9.6vw;max-height:calc(100vh - 110px);overflow-y:auto;overscroll-behavior:contain;padding:6px 2px;scrollbar-width:none}',
+    '.m2p-hero{margin:0 0 57px;padding:0;width:100%;aspect-ratio:376/186;overflow:hidden;background:#f4f4f4}',
+    '.m2p-hero img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(8px);transition:opacity .6s ease,filter .7s ease}',
+    '.m2p-hero img.is-in{opacity:1;filter:none}',
+    // (the Webflow blocks that only hold the product pages\' photos never show on the shop itself)
+    'html.m2 .product-page-photo,html.m2 .product-card .product-hero{display:none!important}',
+    '.m2p-info{width:376px;max-width:100%;margin-left:9.6vw;max-height:calc(100vh - 110px);overflow-y:auto;overscroll-behavior:contain;padding:6px 2px;scrollbar-width:none}',
     '.m2p-info::-webkit-scrollbar{display:none}',
     '.m2p-title{margin:0;font:700 16px/1.25 ' + F + ';letter-spacing:.01em;text-transform:uppercase;color:#2b2b2b}',
     '.m2p-price{margin-top:27px;font:400 13px/1 ' + F + ';color:' + INK + '}',
@@ -292,6 +305,7 @@
     '  .m2p-dot{width:8px;height:8px}',
     '  .m2p-side{position:static;height:auto;display:block}',
     '  .m2p-info{width:auto;margin:0;max-height:none;overflow:visible;padding:30px 20px 10px}',
+    '  .m2p-hero{margin-bottom:28px}',
     '  .m2p-price{margin-top:14px}',
     '  .m2p-add{display:none}',
     '  .m2p-rail-lab{padding:0 20px 14px}.m2p-rail-track{padding:0 20px;gap:20px}',
@@ -312,7 +326,7 @@
 
     // ---- the cookie notice
     '.m2k{position:fixed;z-index:1010;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(1210px,calc(100vw - 32px));box-sizing:border-box;',
-    '  padding:16px 22px 18px;background:' + PANEL_BG + ';' + PANEL_BLUR + ';color:' + INK + ';',
+    '  padding:16px 22px 18px;background:' + PANEL_BG + ';' + PANEL_BLUR + ';' + LIFT + ';color:' + INK + ';',
     '  opacity:0;visibility:hidden;transform:translate(-50%,14px);filter:blur(5px);',
     '  transition:opacity .45s ease,transform .55s cubic-bezier(.2,.75,.15,1),filter .45s ease,visibility 0s linear .55s}',
     '.m2k.is-open{opacity:1;visibility:visible;transform:translate(-50%,0);filter:none;transition:opacity .45s ease,transform .55s cubic-bezier(.2,.75,.15,1),filter .45s ease,visibility 0s}',
@@ -348,7 +362,7 @@
 
     // ---- the collection pictures' panels (classic views): the same white
     'html.m2 .mc-panel{background:rgba(252,252,252,0)!important}',
-    'html.m2 .mc-panel.is-on{background:rgba(252,252,252,.9)!important;color:' + INK + '!important}',
+    'html.m2 .mc-panel.is-on{background:rgba(249,249,249,.92)!important;color:' + INK + '!important;-webkit-backdrop-filter:blur(9px) saturate(1.1)!important;backdrop-filter:blur(9px) saturate(1.1)!important}',
     'html.m2 .mc-panel{color:' + INK + '!important}',
     'html.m2 .mc-p-back{color:rgba(17,17,17,.6)!important}html.m2 .mc-p-back:hover{color:' + INK + '!important}',
     'html.m2 .mc-p-idx{color:rgba(17,17,17,.5)!important}',
@@ -877,6 +891,7 @@
       if (bar && bar.parentNode === sidebar) sidebar.insertBefore(fw, bar);
     }
     // on a phone: a strip that stays at the top while the products scroll
+    el('div', 'm2-veil', document.body);
     var strip = el('div', 'm2-strip');
     linesUI(strip);
     filterUI(strip);
@@ -932,8 +947,18 @@
         card: c, title: title, color: color, price: text(c, '.product-price', 'data-product-price'), desc: desc, flat: flat, imgs: imgs,
         sizes: [].map.call(c.querySelectorAll('[data-size]'), function (s) { return { code: s.getAttribute('data-size'), label: norm(s.textContent) || s.getAttribute('data-size') }; }),
         chart: c.getAttribute('data-size-chart') || '', note: c.getAttribute('data-size-note') || '',
+        hero: heroOf(c),
         slug: slugify(title + (color ? '-' + color : ''))
       };
+    }
+    // the photo over the product's words: the card's own (an image with the class product-hero inside the card), or
+    // else the one for every product page (the image inside the block with the class product-page-photo); none, none
+    function heroOf(c) {
+      var im = c.querySelector('img.product-hero,.product-hero img,img[data-product-hero]') || document.querySelector('.product-page-photo img,img.product-page-photo');
+      if (!im) return '';
+      var u = im.getAttribute('src') || '';
+      // (an image box still holding Webflow's placeholder counts as empty)
+      return /placeholder\.(svg|png)/i.test(u) ? '' : (im.currentSrc || im.src || u);
     }
     function bySlug(s) { return cards().filter(function (c) { return data(c).slug === s; })[0] || null; }
     function family(d) {
@@ -974,6 +999,14 @@
 
       var side = el('aside', 'm2p-side', grid);
       var inf = el('div', 'm2p-info', side);
+      if (d.hero) {
+        var hf = el('figure', 'm2p-hero', inf);
+        var hi = el('img', '', hf);
+        hi.alt = '';
+        hi.onload = function () { hi.classList.add('is-in'); };
+        hi.src = d.hero;
+        if (hi.complete && hi.naturalWidth) hi.classList.add('is-in');
+      }
       el('h1', 'm2p-title', inf, d.title);
       el('div', 'm2p-price', inf, usd(d.price));
       var ship = el('div', 'm2p-ship', inf);
@@ -1346,6 +1379,7 @@
     st.textContent = CSS;
     document.head.appendChild(st);
     document.documentElement.classList.add('m2');
+    if (LANDING) document.documentElement.classList.add('m2-landing');
     if (!LANDING) {
       header();
       cart();
