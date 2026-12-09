@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.5/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.6/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -34,7 +34,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.5/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.6/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -355,7 +355,10 @@
     '  .m2p-hero{margin-bottom:28px}',
     '  .m2p-price{margin-top:14px}',
     '  .m2p-add{display:none}',
-    '  .m2p-rail-lab{padding:0 20px 14px}.m2p-rail-track{padding:0 20px;gap:20px}',
+    // (phones: the rail runs from one edge of the screen to the other; its label and first product start in line
+    // with the words above, --m2p-in being how far in the page sits)
+    '  .m2p-rail{width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}',
+    '  .m2p-rail-lab{padding:0 20px 14px calc(var(--m2p-in,0px) + 20px)}.m2p-rail-track{padding:0 calc(var(--m2p-in,0px) + 20px);gap:20px}',
     '  .m2p-rail-item,.m2p-rail-item img{width:120px}.m2p-rail-item img{height:150px}',
     '  html.m2-pmode .shop-wrapper{padding-bottom:calc(var(--motorella-footer-h,90px) + 84px)!important}',
     '  .m2p-bar{display:flex;flex-direction:column;gap:5px;position:fixed;z-index:950;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}',
@@ -1238,6 +1241,8 @@
       });
 
       // the other products
+      function inset() { root.style.setProperty('--m2p-in', Math.max(0, Math.round(root.getBoundingClientRect().left)) + 'px'); }
+      if (!root.__m2in) { root.__m2in = true; window.addEventListener('resize', function () { if (root.firstChild) inset(); }); }
       var rail = el('div', 'm2p-rail', root);
       el('div', 'm2p-rail-lab', rail, 'Other products:');
       var view = el('div', 'm2p-rail-view', rail);
@@ -1257,6 +1262,8 @@
         it.addEventListener('click', function () { go(x.slug, true); });
       });
       if (!track.children.length) rail.style.display = 'none';
+      inset();
+      requestAnimationFrame(inset);
       drift(view);
 
       // the phone's size and add, held at the foot of the screen
