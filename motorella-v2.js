@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.0/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.1/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -31,6 +31,11 @@
     c01: '/motorella-archive-01', c01c: '/motorella-classic-01', landing: '/motorella-landing', ntf: '/motorella-nine-to-five'
   };
   var path = location.pathname.replace(/\/+$/, '') || '/';
+  // files kept next to this script in the repo (the same release), e.g. the product pages' photo
+  var ME = (document.currentScript && document.currentScript.src) || '';
+  var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.1/';
+  var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
   var NARROW = 760;
@@ -70,6 +75,8 @@
     'html.m2{--m2-ink:#111;--m2-soft:#6e6e6e;--m2-line:rgba(0,0,0,.12);--m2-title:#5f5a5a}',
     'html.m2:not(.m2-landing),html.m2:not(.m2-landing) body,html.m2 .shop-wrapper,html.m2 .shop-body{background-color:#fff!important}',
     'html.m2 .motorella-material,html.m2 .motorella-material-png{display:none!important}',
+    'html.m2 .shop-header,html.m2 .sidebar{background-color:transparent!important}',
+    'html.m2 .mh-soldout,html.m2 .mh-tip{background-color:rgba(255,255,255,.9)!important}',
 
     // ---- the header: no bar, three things floating over the page
     'html.m2 .mh{display:none!important}',
@@ -107,9 +114,6 @@
     '.m2m span{display:inline-block;font:400 11px/20px ' + F + ';letter-spacing:.02em;text-transform:uppercase;color:' + INK + '}',
     '.m2m .is-soon,.m2m .is-soon:hover{color:#a3a3a3;cursor:default;text-decoration:none}',
     '.m2m .m2m-gap{height:20px}',
-    '.m2m-ways{display:flex;gap:10px;padding-left:12px}',
-    '.m2m-ways a,.m2m-ways span{font-size:9.5px!important;line-height:18px!important;color:#6e6e6e!important}',
-    '.m2m-ways span{color:#b0b0b0!important}',
     '.m2m-line{opacity:0;transform:translateY(-3px);transition:opacity .3s ease,transform .35s ease}',
     '.m2m.is-open .m2m-line{opacity:1;transform:none}',
     '@media (max-width:' + NARROW + 'px){',
@@ -184,13 +188,22 @@
     '@media (min-width:' + (NARROW + 1) + 'px){html.m2.mh-shop:not(.m2-pmode) .m2-veil{display:block;position:fixed;left:0;right:0;top:0;height:178px;z-index:55;pointer-events:none;',
     '  background:linear-gradient(#fff 0,#fff 150px,rgba(255,255,255,0) 178px)}',
     '  html.m2.mh-shop .sidebar{z-index:60!important}}',
-    'html.m2.mh-shop .product-card .product-meta{justify-content:center;width:100%;margin-top:14px}',
-    'html.m2.mh-shop .product-card .product-title{font:400 10.5px/1.3 ' + F + '!important;letter-spacing:.04em!important;color:var(--m2-title)!important;text-align:center}',
-    'html.m2.mh-shop .product-card .product-price{font:400 10.5px/1.5 ' + F + '!important;letter-spacing:.04em!important;color:#979393!important;text-align:center;width:100%}',
+    'html.m2.mh-shop .product-card{align-items:stretch!important}',
+    'html.m2.mh-shop .product-card .product-meta,html.m2.mh-shop .product-card .product-price,html.m2.mh-shop .product-card .product-sizes{display:none!important}',
+    '.m2-ci{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;width:100%;margin-top:12px;font:400 10px/1.4 ' + F + ';letter-spacing:.01em;color:' + INK + ';text-align:left}',
+    '.m2-ci-l{min-width:0}',
+    '.m2-ci-t{text-transform:uppercase;color:' + INK + '}',
+    '.m2-ci-s{display:flex;flex-wrap:wrap;gap:0 8px;color:#8c8c8c}',
+    '.m2-ci-s button{padding:0;margin:0;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-underline-offset:2px}',
+    '@media (any-hover:hover){.m2-ci-s button:hover{color:' + INK + ';text-decoration:underline}}',
+    '.m2-ci-r{flex:none;text-align:right}',
+    '.m2-ci-r div:last-child{color:' + INK + '}',
     'html.m2.mh-shop .product-card.m2-off{display:none!important}',
     '@media (max-width:1280px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}',
     '@media (max-width:980px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}',
-    '@media (max-width:' + NARROW + 'px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:14px!important;row-gap:40px!important;margin-left:0!important}}',
+    '@media (max-width:' + NARROW + 'px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:8px!important;row-gap:34px!important;margin-left:-12px!important;margin-right:-12px!important}',
+    '  html.m2.mh-shop .product-card .product-image{aspect-ratio:4/5}',
+    '  .m2-ci{margin-top:9px;font-size:9.5px;gap:8px}}',
     '.m2-none{grid-column:1/-1;padding:80px 0;text-align:center;font:400 10px/1.5 ' + F + ';letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a}',
     // the sidebar: the old fabric button goes (its dots still do the work, out of sight)
     'html.m2 .mtla-toggle-bar{display:none!important}',
@@ -226,7 +239,7 @@
     'html.m2-pmode #product-view,html.m2-pmode .motorella-material{display:none!important}',
     '.m2p{display:none;position:relative;background:#fff;color:' + INK + '}',
     'html.m2-pmode .m2p{display:block}',
-    'html.m2-pmode .shop-wrapper{padding-bottom:var(--motorella-footer-h,90px)!important;min-height:100vh}',
+    'html.m2-pmode .shop-wrapper{padding-top:0!important;padding-bottom:var(--motorella-footer-h,90px)!important;min-height:100vh}',
     '.m2p-grid{display:grid;grid-template-columns:56vw 1fr;align-items:start}',
     '.m2p-gal{position:relative}',
     '.m2p-stack{display:flex;flex-direction:column;align-items:center;padding:0 0 40px 2vw}',
@@ -252,8 +265,8 @@
     '.m2p-desc{margin:26px 0 0;max-width:330px;font:400 9.5px/1.2 ' + F + ';letter-spacing:.01em;text-transform:uppercase;color:' + INK + ';white-space:pre-line}',
     '.m2p-lab{margin-top:21px;font:400 9.5px/1 ' + F + ';text-transform:uppercase;color:' + INK + '}',
     '.m2p-sw{display:flex;gap:11px;margin-top:8px}',
-    '.m2p-swatch{width:16px;height:16px;padding:0;margin:0;border:0;border-radius:0;cursor:pointer;background:var(--m2-sq,#8a8181);outline:1px solid transparent;outline-offset:2px;transition:outline-color .2s ease}',
-    '.m2p-swatch:hover{outline-color:rgba(0,0,0,.25)}.m2p-swatch.is-on{outline-color:#111}',
+    '.m2p-swatch{width:16px;height:16px;padding:0;margin:0;border:0;border-radius:0;outline:0;cursor:pointer;background:var(--m2-sq,#8a8181);opacity:.3;transition:opacity .25s ease}',
+    '.m2p-swatch:hover,.m2p-swatch:focus-visible{opacity:.65}.m2p-swatch.is-on{opacity:1;cursor:default}',
     '.m2p-sizes{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:11px}',
     '.m2p-sizes button,.m2p-add{padding:0;margin:0;background:none;border:0;cursor:pointer;font:400 9.5px/14px ' + F + ';text-transform:uppercase;color:' + INK + ';text-underline-offset:2px}',
     '.m2p-sizes button:hover,.m2p-sizes button.is-on{text-decoration:underline}',
@@ -647,8 +660,8 @@
     ],
     [
       { label: 'Archive', href: P.archive },
-      { label: 'Collection 01', ways: { classic: P.c01c, legacy: P.c01 } },
-      { label: 'Nine to Five', ways: { classic: '', legacy: P.ntf } },
+      { label: 'Collection 01', href: P.c01c },
+      { label: 'Nine to Five', soon: true },
       { label: 'Black Mesa', soon: true },
       { label: 'Consumer', soon: true },
       { gap: true },
@@ -688,15 +701,6 @@
         if (it.info) {
           var b = btn('', line, it.label);
           b.addEventListener('click', function (e) { e.stopPropagation(); setMenu(false); info.open(it.info); });
-          return;
-        }
-        if (it.ways) {
-          el('span', '', line, it.label);
-          var ways = el('div', 'm2m-ways', c);
-          [['Classic', it.ways.classic], ['Legacy', it.ways.legacy]].forEach(function (w) {
-            if (w[1]) { var a2 = el('a', samePath(w[1]) ? 'is-here' : '', ways, w[0]); a2.href = w[1]; }
-            else el('span', '', ways, w[0]);
-          });
           return;
         }
         var a = el('a', '', line, it.label);
@@ -791,8 +795,36 @@
       count();
       if (window.scrollY > 0 && !narrow()) window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
     }
+    function cap(t) { t = norm(t); return t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : ''; }
+    function words() {
+      cards().forEach(function (c) {
+        var t = c.querySelector('.product-title'), pr = c.querySelector('.product-price');
+        var title = norm((t && t.textContent) || c.getAttribute('data-product-title'));
+        var price = norm((pr && pr.textContent) || c.getAttribute('data-product-price'));
+        var col = cap(c.getAttribute('data-product-color'));
+        var sizes = [].map.call(c.querySelectorAll('.product-sizes [data-size]'), function (x) { return x.getAttribute('data-size'); });
+        var key = [title, price, col, sizes.join(' ')].join('|');
+        var row = c.querySelector('.m2-ci');
+        if (row && row.__k === key) return;
+        if (!row) {
+          row = el('div', 'm2-ci');
+          var im = c.querySelector('.product-image');
+          if (im && im.nextSibling) c.insertBefore(row, im.nextSibling); else c.appendChild(row);
+        }
+        row.__k = key;
+        row.innerHTML = '';
+        var l = el('div', 'm2-ci-l', row);
+        el('div', 'm2-ci-t', l, title);
+        var sl = el('div', 'm2-ci-s', l);
+        sizes.forEach(function (z) { var b = btn('', sl, z); b.setAttribute('data-m2-size', z); b.setAttribute('aria-label', 'Add ' + title + ' in ' + z); });
+        var r = el('div', 'm2-ci-r', row);
+        el('div', '', r, col);
+        el('div', '', r, price);
+      });
+    }
     var none = null;
     function count() {
+      words();
       var n = cards().filter(function (c) { return c.style.display !== 'none' && !c.classList.contains('m2-off'); }).length;
       var ce = document.querySelector('[data-product-count]') || document.querySelector('.text-block-5');
       if (ce && ce.textContent !== String(n)) ce.textContent = n;
@@ -902,7 +934,7 @@
     })(0);
     if ('MutationObserver' in window) {
       var t = 0;
-      new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { count(); syncFilter(); }, 60); }).observe(grid, { attributes: true, subtree: true, attributeFilter: ['style'] });
+      new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { count(); syncFilter(); }, 60); }).observe(grid, { attributes: true, subtree: true, attributeFilter: ['style', 'data-product-color', 'src'] });
     }
 
     // ---- a product's own page
@@ -952,13 +984,14 @@
       };
     }
     // the photo over the product's words: the card's own (an image with the class product-hero inside the card), or
-    // else the one for every product page (the image inside the block with the class product-page-photo); none, none
+    // else the one for every product page (the image inside the block with the class product-page-photo), or else
+    // the house photo kept in the repo
     function heroOf(c) {
       var im = c.querySelector('img.product-hero,.product-hero img,img[data-product-hero]') || document.querySelector('.product-page-photo img,img.product-page-photo');
-      if (!im) return '';
-      var u = im.getAttribute('src') || '';
+      var u = im ? im.getAttribute('src') || '' : '';
       // (an image box still holding Webflow's placeholder counts as empty)
-      return /placeholder\.(svg|png)/i.test(u) ? '' : (im.currentSrc || im.src || u);
+      if (!im || !u || /placeholder\.(svg|png)/i.test(u)) return HERO.src;
+      return im.currentSrc || im.src || u;
     }
     function bySlug(s) { return cards().filter(function (c) { return data(c).slug === s; })[0] || null; }
     function family(d) {
@@ -1003,7 +1036,9 @@
         var hf = el('figure', 'm2p-hero', inf);
         var hi = el('img', '', hf);
         hi.alt = '';
+        if (d.hero === HERO.src) hi.style.objectPosition = HERO.pos;
         hi.onload = function () { hi.classList.add('is-in'); };
+        hi.onerror = function () { if (hf.parentNode) hf.parentNode.removeChild(hf); };
         hi.src = d.hero;
         if (hi.complete && hi.naturalWidth) hi.classList.add('is-in');
       }
@@ -1211,17 +1246,17 @@
       var c = e.target.closest && e.target.closest('.product-card');
       if (!c) return;
       if (e.target.closest('[data-size-toggle],.mtla-color-picker,.mtla-color-dot')) return;
-      var sz = e.target.closest('[data-size]');
+      // (a size under a card adds it to the cart from a computer; a finger's tap anywhere on the card opens the product)
+      var sz = lastPtr === 'touch' ? null : e.target.closest('[data-m2-size]') || e.target.closest('[data-size]');
       if (sz) {
         // quick add from the card: the same cart line as the product page's, colour included
         e.preventDefault();
         e.stopImmediatePropagation();
         var d0 = data(c);
-        Cart.add({ id: d0.slug, title: d0.title, price: d0.price, image: d0.flat, size: sz.getAttribute('data-size'), color: d0.color });
+        Cart.add({ id: d0.slug, title: d0.title, price: d0.price, image: d0.flat, size: sz.getAttribute('data-m2-size') || sz.getAttribute('data-size'), color: d0.color });
         if (cartUI) cartUI.open(true);
         return;
       }
-      if (lastPtr === 'touch' && !c.classList.contains('mh-sz') && c.querySelector('.product-sizes')) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       c.classList.remove('mh-sz');
