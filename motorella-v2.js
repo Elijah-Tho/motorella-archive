@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.9/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.10/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.9/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.10/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -1148,8 +1148,12 @@
       if (t) u.searchParams.set('type', t); else u.searchParams.delete('type');
       history.replaceState(history.state, '', u.pathname + u.search + u.hash);
     }
-    document.addEventListener('click', function () {
-      fsets.forEach(function (s) { if (s.menu.classList.contains('is-open')) { s.menu.classList.remove('is-open'); s.b.classList.remove('is-open'); s.b.querySelector('i').textContent = '+'; } });
+    // the filter stays open while things are chosen in it (choosing presses the page's own fabric dots, whose clicks
+    // pass through here): only Close, FILTER again or a click elsewhere on the page closes it
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!e.isTrusted || (t && t.closest && t.closest('.m2-filter,.mtla-toggle-bar,.mtla-dot'))) return;
+      fsets.forEach(function (s) { if (s.menu.classList.contains('is-open')) { s.menu.classList.remove('is-open'); s.b.classList.remove('is-open'); s.b.setAttribute('aria-expanded', 'false'); s.b.querySelector('i').textContent = '+'; } });
     });
 
     // in the sidebar (wide screens): the two lines beside the count, the filter where the fabric button was
@@ -1795,7 +1799,7 @@
     return box;
   }
 
-  // the footer's links (left) and the motorella wordmark (right)
+  // the footer's links
   function footLinks(parent) {
     var f = el('nav', 'm2f', parent);
     f.setAttribute('aria-label', 'Information');
@@ -1809,13 +1813,6 @@
       a.href = x[1];
       if (/^https?:/.test(x[1])) { a.target = '_blank'; a.rel = 'noopener'; }
     });
-    var m = el('a', 'm2f-mark', f);
-    m.href = P.home;
-    m.setAttribute('aria-label', 'Motorella home');
-    var mi = el('img', '', m);
-    mi.src = NW.wordmark;
-    mi.alt = 'motorella';
-    mi.loading = 'lazy';
     return f;
   }
 
