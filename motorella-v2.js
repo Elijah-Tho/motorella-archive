@@ -10,7 +10,7 @@
  * - Shipping / Contact / Socials open a frosted white INFORMATION panel (tabs, OK), still draggable.
  * - The dropdown cart is white and opaque: bordered pictures, colour and size under each price, the total and the
  *   shipping line at the foot, a black Checkout. It still grows with what is in it.
- * - Shop: six columns of larger pictures; COLLECTION 01, the count and the filter stay put while the page scrolls
+ * - Shop: four columns of large pictures; COLLECTION 01, the count and the filter stay put while the page scrolls
  *   (on a phone only the MOTORELLA / NULLWRK buttons and the filter stay). The fabric button is now a FILTER text
  *   menu doing the same three things (view, type, colour). MOTORELLA / NULLWRK pick a line: a card's line is its
  *   data-product-line (motorella when it has none), ready for Shopify's collections or tags later.
@@ -177,7 +177,7 @@
     '@media (max-width:' + NARROW + 'px){.m2c{right:10px;top:calc(44px + env(safe-area-inset-top,0px))}}',
 
     // ---- shop: the grid
-    'html.m2.mh-shop .product-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;column-gap:clamp(20px,2.4vw,46px)!important;row-gap:clamp(48px,5vw,92px)!important;',
+    'html.m2.mh-shop .product-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;column-gap:clamp(20px,2.4vw,46px)!important;row-gap:clamp(48px,5vw,92px)!important;',
     '  width:auto!important;max-width:none!important;margin-left:-10px!important;margin-right:-10px!important;padding-top:0!important;grid-auto-rows:auto!important;grid-template-rows:none!important}',
     // (Webflow pins each card to a cell of its old eight-column grid: they flow freely in the new one)
     'html.m2.mh-shop .product-grid > *{grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:stretch!important;align-self:start!important}',
@@ -199,7 +199,6 @@
     '.m2-ci-r{flex:none;text-align:right}',
     '.m2-ci-r div:last-child{color:' + INK + '}',
     'html.m2.mh-shop .product-card.m2-off{display:none!important}',
-    '@media (max-width:1280px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}',
     '@media (max-width:980px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}',
     '@media (max-width:' + NARROW + 'px){html.m2.mh-shop .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;column-gap:8px!important;row-gap:34px!important;margin-left:-12px!important;margin-right:-12px!important}',
     '  html.m2.mh-shop .product-card .product-image{aspect-ratio:4/5}',
@@ -265,7 +264,7 @@
     '.m2p-desc{margin:26px 0 0;max-width:330px;font:400 9.5px/1.2 ' + F + ';letter-spacing:.01em;text-transform:uppercase;color:' + INK + ';white-space:pre-line}',
     '.m2p-lab{margin-top:21px;font:400 9.5px/1 ' + F + ';text-transform:uppercase;color:' + INK + '}',
     '.m2p-sw{display:flex;gap:11px;margin-top:8px}',
-    '.m2p-swatch{width:16px;height:16px;padding:0;margin:0;border:0;border-radius:0;outline:0;cursor:pointer;background:var(--m2-sq,#8a8181);opacity:.3;transition:opacity .25s ease}',
+    '.m2p-swatch{width:16px;height:16px;padding:0;margin:0;border:0;border-radius:0;outline:0;cursor:pointer;background:var(--m2-sq,#8a8181);opacity:.4;transition:opacity .25s ease}',
     '.m2p-swatch:hover,.m2p-swatch:focus-visible{opacity:.65}.m2p-swatch.is-on{opacity:1;cursor:default}',
     '.m2p-sizes{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:11px}',
     '.m2p-sizes button,.m2p-add{padding:0;margin:0;background:none;border:0;cursor:pointer;font:400 9.5px/14px ' + F + ';text-transform:uppercase;color:' + INK + ';text-underline-offset:2px}',
