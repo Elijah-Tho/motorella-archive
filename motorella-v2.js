@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.3/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.4/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -34,7 +34,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.3/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.4/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -151,7 +151,7 @@
     'html.m2 #motorella-cart{display:none!important}',
     '.m2c{position:fixed;z-index:1004;right:20px;top:calc(46px + env(safe-area-inset-top,0px));width:300px;max-width:calc(100vw - 24px);box-sizing:border-box;',
     '  height:var(--m2c-h,240px);max-height:calc(100vh - 66px);max-height:calc(100svh - 66px);display:flex;flex-direction:column;',
-    '  background:rgba(250,250,250,.95);' + PANEL_BLUR + ';' + LIFT + ';color:' + INK + ';opacity:0;visibility:hidden;transform:translateY(-8px);filter:blur(4px);',
+    '  background:' + PANEL_BG + ';' + PANEL_BLUR + ';' + LIFT + ';color:' + INK + ';opacity:0;visibility:hidden;transform:translateY(-8px);filter:blur(4px);',
     '  transition:opacity .35s ease,transform .35s ease,filter .4s ease,height .4s cubic-bezier(.22,.9,.32,1),visibility 0s linear .4s}',
     '.m2c.is-open{opacity:1;visibility:visible;transform:none;filter:none;transition:opacity .35s ease,transform .35s ease,filter .4s ease,height .4s cubic-bezier(.22,.9,.32,1),visibility 0s}',
     '.m2c-top{flex:none;padding:9px 11px 0;text-align:right;font:400 10px/1 ' + F + ';letter-spacing:.02em}',
