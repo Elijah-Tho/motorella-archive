@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.12/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.13/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -10,7 +10,7 @@
  * - Shipping / Contact / Socials open a frosted white INFORMATION panel (tabs, OK), still draggable.
  * - The dropdown cart is white and opaque: bordered pictures, colour and size under each price, the total and the
  *   shipping line at the foot, a black Checkout. It still grows with what is in it.
- * - Shop: six columns (Julie Kegels proportions), the words and arrows on a card show while it is pointed at; COLLECTION 01, the count and the filter stay put while the page scrolls
+ * - Shop: six columns (Julie Kegels proportions), a card's words show while it is pointed at and its pictures swipe; COLLECTION 01, the count and the filter stay put while the page scrolls
  *   (on a phone only the MOTORELLA / NULLWRK buttons and the filter stay). The fabric button is now a FILTER text
  *   menu doing the same three things (view, type, colour). MOTORELLA / NULLWRK pick a line: a card's line is its
  *   data-product-line (motorella when it has none), ready for Shopify's collections or tags later.
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.12/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.13/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -192,7 +192,8 @@
     'html.m2.mh-shop .product-card .product-meta,html.m2.mh-shop .product-card .product-price,html.m2.mh-shop .product-card .product-sizes{display:none!important}',
     '.m2-ci{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;width:100%;margin-top:12px;font:400 11px/16px ' + F + ';letter-spacing:0;color:' + INK + ';text-align:left}',
     // (the arrows over a card's picture: through its pictures, on a computer, while pointed at)
-    '.m2-arrs{display:none}',
+    // (a card's pictures are swiped through: a finger, a trackpad's sideways swipe or a mouse drag)
+    'html.m2.mh-shop .product-card .product-image{touch-action:pan-y;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}',
     // (the products come in one by one, blurred and fading, once the page is showing: see reveal())
     'html.m2.mh-shop .product-card:not(.m2-in){opacity:0!important;-webkit-filter:blur(12px)!important;filter:blur(12px)!important;transform:translateY(-28px)!important}',
     'html.m2.mh-shop .product-card{transition:opacity 450ms ease,filter 450ms ease,transform 450ms ease}',
@@ -208,13 +209,6 @@
     '@media (hover:hover) and (min-width:' + (NARROW + 1) + 'px){',
     '  html.m2.mh-shop .m2-ci{opacity:0;transition:opacity .2s ease}',
     '  html.m2.mh-shop .product-card:hover .m2-ci,html.m2.mh-shop .product-card:focus-within .m2-ci{opacity:1}',
-    '  html.m2.mh-shop .m2-arrs{display:flex;position:absolute;left:0;top:0;width:100%;aspect-ratio:2/3;align-items:center;justify-content:space-between;pointer-events:none;opacity:0;transition:opacity .2s ease;z-index:2}',
-    '  html.m2.mh-shop .product-card:hover .m2-arrs,html.m2.mh-shop .m2-arrs:focus-within{opacity:1}',
-    '  html.m2.mh-shop .m2-arrs.is-one{display:none}',
-    '  .m2-arr{pointer-events:auto;display:flex;align-items:center;justify-content:center;width:34px;height:52px;padding:0;margin:0;background:none;border:0;cursor:pointer;color:' + INK + '}',
-    '  .m2-arr svg{display:block;width:7px;height:12px;transition:transform .2s ease}',
-    '  .m2-arr[data-dir="-1"]:hover svg{transform:translateX(-2px)}.m2-arr[data-dir="1"]:hover svg{transform:translateX(2px)}',
-    '  .m2-arr:focus-visible{outline:1px solid ' + INK + ';outline-offset:-6px}',
     '}',
     '.m2-ci-l{min-width:0}',
     '.m2-ci-t{text-transform:uppercase;color:' + INK + '}',
@@ -946,50 +940,82 @@
         el('div', '', r, price);
       });
     }
-    // ---- the arrows over a card's picture (computers): its flat, then on body, then the back
-    var CHEV = function (d) { return '<svg viewBox="0 0 7 12" aria-hidden="true"><path d="' + (d < 0 ? 'M6.5.5 1 6l5.5 5.5' : 'M.5.5 6 6 .5 11.5') + '" fill="none" stroke="currentColor" stroke-width="1"/></svg>'; };
+    // ---- a card's pictures (its flat, then on body, then the back), swiped through: a finger or a mouse drag
+    // sideways across the picture, or a trackpad's two-finger swipe over it. The picture slides out and the next in.
     function pics(c) {
       var flat = c.getAttribute('data-product-image-flat') || c.__m2flat || '';
       return [flat, c.getAttribute('data-product-image-model'), c.getAttribute('data-product-image-alt')].filter(function (u, i, a) { return u && a.indexOf(u) === i; });
     }
-    function arrows() {
-      cards().forEach(function (c) {
-        var ps = pics(c);
-        var box = c.__m2arrs;
-        if (!box) {
-          box = c.__m2arrs = el('div', 'm2-arrs', c);
-          [-1, 1].forEach(function (d) {
-            var b = btn('m2-arr', box);
-            b.setAttribute('data-dir', String(d));
-            b.setAttribute('aria-label', d < 0 ? 'Previous picture' : 'Next picture');
-            b.innerHTML = CHEV(d);
-          });
-          c.addEventListener('mouseenter', function () {
-            if (c.__m2pre) return;
-            c.__m2pre = true;
-            pics(c).forEach(function (u) { var i = new Image(); i.src = u; });
-          });
-        }
-        box.classList.toggle('is-one', ps.length < 2);
-      });
-    }
     function step(c, d) {
       var im = c.querySelector('.product-image'), ps = pics(c);
-      if (!im || ps.length < 2) return;
+      if (!im || ps.length < 2 || c.__m2sliding) return;
       var i = ps.indexOf(im.getAttribute('src') || '');
       var next = ps[((i < 0 ? 0 : i) + d + ps.length) % ps.length];
-      im.removeAttribute('srcset');
-      im.removeAttribute('sizes');
-      im.src = next;
+      if (reduce) { im.removeAttribute('srcset'); im.removeAttribute('sizes'); im.src = next; return; }
+      c.__m2sliding = true;
+      im.style.transition = 'opacity .16s ease,translate .16s ease';
+      im.style.opacity = '0';
+      im.style.translate = (d > 0 ? -18 : 18) + 'px 0';
+      setTimeout(function () {
+        var pre = new Image();
+        pre.onload = pre.onerror = function () {
+          im.style.transition = 'none';
+          im.style.translate = (d > 0 ? 18 : -18) + 'px 0';
+          im.removeAttribute('srcset');
+          im.removeAttribute('sizes');
+          im.src = next;
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              im.style.transition = 'opacity .22s ease,translate .26s cubic-bezier(.22,.9,.32,1)';
+              im.style.opacity = '';
+              im.style.translate = '';
+              setTimeout(function () { im.style.transition = ''; c.__m2sliding = false; }, 280);
+            });
+          });
+        };
+        pre.src = next;
+      }, 160);
     }
-    window.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('.m2-arr');
-      var c = a && a.closest('.product-card');
-      if (!c) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      step(c, +a.getAttribute('data-dir'));
-    }, true);
+    function swipes(c) {
+      if (c.__m2swipe) return;
+      c.__m2swipe = true;
+      var im = c.querySelector('.product-image');
+      if (!im) return;
+      im.draggable = false;
+      c.addEventListener('mouseenter', function () {
+        if (c.__m2pre) return;
+        c.__m2pre = true;
+        pics(c).forEach(function (u) { var i = new Image(); i.src = u; });
+      });
+      // a finger or a mouse dragged sideways
+      var x0 = 0, y0 = 0, on = false, pid = null;
+      im.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        on = true; pid = e.pointerId; x0 = e.clientX; y0 = e.clientY;
+      });
+      im.addEventListener('pointermove', function (e) {
+        if (!on || e.pointerId !== pid) return;
+        var dx = e.clientX - x0, dy = e.clientY - y0;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          on = false;
+          c.__m2swiped = Date.now();
+          step(c, dx < 0 ? 1 : -1);
+        }
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { im.addEventListener(t, function () { on = false; }); });
+      // a trackpad's sideways swipe (its momentum counts once)
+      var acc = 0, quiet = 0, done = false;
+      im.addEventListener('wheel', function (e) {
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+        e.preventDefault();
+        clearTimeout(quiet);
+        quiet = setTimeout(function () { acc = 0; done = false; }, 220);
+        if (done) return;
+        acc += e.deltaX;
+        if (Math.abs(acc) > 46) { done = true; step(c, acc > 0 ? 1 : -1); }
+      }, { passive: false });
+    }
+    function arrows() { cards().forEach(swipes); }
 
     // ---- the products come in one at a time (blur and fade, a little drop) as they come into sight. The page's own
     // version ran while the page was still hidden, so it went unseen: this one starts once the page is showing.
@@ -1526,7 +1552,8 @@
     window.addEventListener('click', function (e) {
       var c = e.target.closest && e.target.closest('.product-card');
       if (!c) return;
-      if (e.target.closest('[data-size-toggle],.mtla-color-picker,.mtla-color-dot,.m2-arr')) return;
+      if (e.target.closest('[data-size-toggle],.mtla-color-picker,.mtla-color-dot')) return;
+      if (c.__m2swiped && Date.now() - c.__m2swiped < 600) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       // (a size under a card adds it to the cart from a computer; a finger's tap anywhere on the card opens the product)
       var sz = lastPtr === 'touch' ? null : e.target.closest('[data-m2-size]') || e.target.closest('[data-size]');
       if (sz) {
