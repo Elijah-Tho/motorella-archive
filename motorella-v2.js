@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.2/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.3/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -34,7 +34,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.2/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.3/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -66,7 +66,7 @@
   var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ------------------------------------------------------------------------------------------------ styles
-  var PANEL_BG = 'rgba(249,249,249,.92)';
+  var PANEL_BG = 'rgba(249,249,249,.5)';   // (blurred panels: half see-through)
   var LIFT = 'box-shadow:0 12px 40px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04)';
   var PANEL_BLUR = '-webkit-backdrop-filter:blur(9px) saturate(1.1);backdrop-filter:blur(9px) saturate(1.1)';
   var CSS = [
@@ -196,6 +196,7 @@
     'html.m2.mh-shop .product-card:not(.m2-in){opacity:0!important;-webkit-filter:blur(12px)!important;filter:blur(12px)!important;transform:translateY(-28px)!important}',
     'html.m2.mh-shop .product-card{transition:opacity 450ms ease,filter 450ms ease,transform 450ms ease}',
     // (the cart reminder, on a computer: smaller, its right edge under the cart's)
+    'html.m2 .mh-note{background:rgba(246,246,247,.5)!important}',
     '@media (min-width:' + (NARROW + 1) + 'px){',
     '  html.m2 .mh-note{width:236px!important;left:auto!important;right:24px!important;gap:8px!important;padding:7px 10px 8px 7px!important;border-radius:12px!important}',
     '  html.m2 .mh-note-icon{width:24px!important;height:24px!important;border-radius:6px!important}',
@@ -238,7 +239,7 @@
     '.m2-filter{position:relative;margin-top:6px}',
     '.m2-fbtn i{font-style:normal;margin-left:5px}',
     // (the filter panel: three tidy columns under the FILTER button; colours with a round swatch beside their names)
-    '.m2-fmenu{position:absolute;left:0;top:calc(100% + 10px);z-index:60;box-sizing:border-box;padding:22px 26px 18px;background:rgba(255,255,255,.97);' + LIFT + ';',
+    '.m2-fmenu{position:absolute;left:0;top:calc(100% + 10px);z-index:60;box-sizing:border-box;padding:22px 26px 18px;background:' + PANEL_BG + ';' + PANEL_BLUR + ';' + LIFT + ';',
     '  opacity:0;visibility:hidden;transform:translateY(-4px);filter:blur(3px);transition:opacity .25s ease,transform .3s ease,filter .3s ease,visibility 0s linear .3s}',
     '.m2-fmenu.is-open{opacity:1;visibility:visible;transform:none;filter:none;transition:opacity .25s ease,transform .3s ease,filter .3s ease,visibility 0s}',
     '.m2-fcols{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;column-gap:54px}',
@@ -256,7 +257,7 @@
     '@media (max-width:' + NARROW + 'px){',
     '  html.m2.mh-shop .sidebar .m2-lines,html.m2.mh-shop .sidebar .m2-filter{display:none}',
     '  .m2-strip{display:flex;position:sticky;top:calc(44px + env(safe-area-inset-top,0px));z-index:50;align-items:center;justify-content:space-between;',
-    '    margin:0 -20px 18px;padding:0 20px;height:34px;background:rgba(255,255,255,.9);' + PANEL_BLUR + '}',
+    '    margin:0 -20px 18px;padding:0 20px;height:34px;background:rgba(255,255,255,.5);' + PANEL_BLUR + '}',
     '  .m2-strip .m2-lines{margin-left:0}',
     '  .m2-strip .m2-lines button,.m2-strip .m2-fbtn{font-size:10px}',
     '  .m2-strip .m2-filter{margin:0}',
@@ -405,7 +406,7 @@
 
     // ---- the collection pictures' panels (classic views): the same white
     'html.m2 .mc-panel{background:rgba(252,252,252,0)!important}',
-    'html.m2 .mc-panel.is-on{background:rgba(249,249,249,.92)!important;color:' + INK + '!important;-webkit-backdrop-filter:blur(9px) saturate(1.1)!important;backdrop-filter:blur(9px) saturate(1.1)!important}',
+    'html.m2 .mc-panel.is-on{background:' + PANEL_BG + '!important;color:' + INK + '!important;-webkit-backdrop-filter:blur(9px) saturate(1.1)!important;backdrop-filter:blur(9px) saturate(1.1)!important}',
     'html.m2 .mc-panel{color:' + INK + '!important}',
     'html.m2 .mc-p-back{color:rgba(17,17,17,.6)!important}html.m2 .mc-p-back:hover{color:' + INK + '!important}',
     'html.m2 .mc-p-idx{color:rgba(17,17,17,.5)!important}',
