@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.11/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.12/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.11/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.12/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -1772,24 +1772,27 @@
   };
   var NAMES = ['MOTORELLA', 'NULLWRK'];
 
-  // the Nullwrk photo: this page's own, else the About page's (fetched once a visit), else the stand-in
+  // the Nullwrk photo: this page's own, else the About page's, else the stand-in. The About page is checked again on
+  // every page load (the last answer shows straight away meanwhile), so a new photo chosen in Webflow shows as soon
+  // as the site is published and the page reloaded.
   function nullPhoto(cb) {
     function ok(u) { return u && !/\/placeholder[^\/]*\.(svg|png)/i.test(u); }
     var im = document.querySelector('img.nullwrk-photo,.nullwrk-photo img');
     var u = im && (im.getAttribute('src') || '');
-    if (ok(u)) return cb(im.currentSrc || im.src);
+    if (ok(u)) return cb(im.getAttribute('src'));
     var k = 'm2_nullwrk_photo', c = null;
     try { c = sessionStorage.getItem(k); } catch (e) {}
-    if (c !== null) return cb(c || NW.photo);
-    if (path === P.about || !window.fetch) return cb(NW.photo);
-    fetch(P.about, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) {
-      var d = h ? new DOMParser().parseFromString(h, 'text/html') : null;
-      var i2 = d && d.querySelector('img.nullwrk-photo,.nullwrk-photo img');
+    if (c !== null) cb(c || NW.photo);
+    if (path === P.about || !window.fetch) { if (c === null) cb(NW.photo); return; }
+    fetch(P.about, { credentials: 'same-origin', cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : null; }).then(function (h) {
+      if (h === null) throw new Error('about');
+      var d = new DOMParser().parseFromString(h, 'text/html');
+      var i2 = d.querySelector('img.nullwrk-photo,.nullwrk-photo img');
       var s = i2 && i2.getAttribute('src');
       s = ok(s) ? new URL(s, location.href).href : '';
       try { sessionStorage.setItem(k, s); } catch (e) {}
-      cb(s || NW.photo);
-    }).catch(function () { cb(NW.photo); });
+      if (c === null || s !== c) cb(s || NW.photo);
+    }).catch(function () { if (c === null) cb(NW.photo); });
   }
 
   // the Nullwrk credits, laid out like a studio's colophon: the words at the top, the passport photo at the foot
