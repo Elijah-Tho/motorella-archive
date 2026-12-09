@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.6/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.7/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -34,7 +34,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.6/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.7/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -419,18 +419,38 @@
     'html.m2 .mc-panel{background:rgba(252,252,252,0)!important}',
     'html.m2 .mc-panel.is-on{background:' + PANEL_BG + '!important;color:' + INK + '!important;-webkit-backdrop-filter:blur(9px) saturate(1.1)!important;backdrop-filter:blur(9px) saturate(1.1)!important}',
     'html.m2 .mc-panel{color:' + INK + '!important}',
-    'html.m2 .mc-p-back{color:rgba(17,17,17,.6)!important}html.m2 .mc-p-back:hover{color:' + INK + '!important}',
-    'html.m2 .mc-p-idx{color:rgba(17,17,17,.5)!important}',
-    'html.m2 .mc-p-title{color:' + INK + '!important}',
-    'html.m2 .mc-p-sub{color:rgba(17,17,17,.5)!important}',
-    'html.m2 .mc-p-sec{border-top-color:rgba(0,0,0,.1)!important}',
-    'html.m2 .mc-p-label{color:rgba(17,17,17,.85)!important}',
-    'html.m2 .mc-p-text,html.m2 .mc-p-list li,html.m2 .mc-p-rows dd{color:rgba(17,17,17,.78)!important}',
-    'html.m2 .mc-p-list b,html.m2 .mc-p-rows dt{color:rgba(17,17,17,.42)!important}',
-    'html.m2 .mc-p-nav button{background:rgba(0,0,0,.06)!important;color:' + INK + '!important}',
-    '@media (any-hover:hover){html.m2 .mc-p-nav button:hover{background:rgba(0,0,0,.14)!important}}',
-    'html.m2 .mc-p-nav button:disabled{background:rgba(0,0,0,.04)!important}',
-    'html.m2 .mc-p-nav{gap:1px!important}',
+    // (and worded like the product pages: the name in bold, small plain capitals under it, bold headings, no rules
+    // between the parts, and Prev / Next as words rather than grey blocks)
+    'html.m2 .mc-panel{width:320px}',
+    'html.m2 .mc-p-in{padding:20px 22px 4px!important}',
+    'html.m2 .mc-p-top{margin:0 0 26px!important}',
+    'html.m2 .mc-p-back{gap:7px!important;padding:0!important;font:400 10px/14px ' + F + '!important;letter-spacing:.02em!important;color:' + INK + '!important;text-underline-offset:3px}',
+    'html.m2 .mc-p-back:hover span{text-decoration:underline;text-decoration-thickness:1px}',
+    'html.m2 .mc-p-back i{width:5px!important;height:5px!important;margin-left:1px!important}',
+    'html.m2 .mc-p-idx{font:400 10px/14px ' + F + '!important;letter-spacing:.02em!important;color:rgba(17,17,17,.45)!important}',
+    'html.m2 .mc-p-title{font:700 16px/1.25 ' + F + '!important;letter-spacing:.01em!important;color:#2b2b2b!important}',
+    'html.m2 .mc-p-sub{margin:7px 0 0!important;font:400 9.5px/1.2 ' + F + '!important;letter-spacing:.02em!important;color:rgba(17,17,17,.5)!important}',
+    'html.m2 .mc-p-sec{border-top:0!important;padding:0!important;margin-top:24px}',
+    'html.m2 .mc-p-label{margin:0 0 9px!important;font:700 10px/14px ' + F + '!important;letter-spacing:.04em!important;color:' + INK + '!important}',
+    'html.m2 .mc-p-text{font:400 9.5px/1.35 ' + F + '!important;letter-spacing:.01em!important;text-transform:uppercase;color:' + INK + '!important}',
+    'html.m2 .mc-p-list{gap:0!important}',
+    'html.m2 .mc-p-list li{gap:12px!important;font:400 10px/18px ' + F + '!important;letter-spacing:.02em!important;color:' + INK + '!important}',
+    'html.m2 .mc-p-list b{width:16px!important;font:400 9px/18px ' + F + '!important;letter-spacing:0!important;color:rgba(17,17,17,.4)!important}',
+    'html.m2 .mc-p-rows{gap:0 18px!important;font:400 10px/18px ' + F + '!important;letter-spacing:.02em!important}',
+    'html.m2 .mc-p-rows dt{padding:0!important;font:400 9px/18px ' + F + '!important;letter-spacing:.02em!important;color:rgba(17,17,17,.45)!important}',
+    'html.m2 .mc-p-rows dd{color:' + INK + '!important}',
+    'html.m2 .mc-p-nav{display:flex!important;justify-content:space-between;gap:0!important;padding:24px 22px 20px}',
+    'html.m2 .mc-p-nav button{height:auto!important;padding:0!important;background:none!important;font:400 10px/14px ' + F + '!important;letter-spacing:.02em!important;text-indent:0!important;color:' + INK + '!important;text-underline-offset:3px}',
+    '@media (any-hover:hover){html.m2 .mc-p-nav button:hover:not(:disabled){text-decoration:underline;text-decoration-thickness:1px}}',
+    'html.m2 .mc-p-nav button:disabled{color:rgba(17,17,17,.3)!important;opacity:1!important}',
+    '@media (max-width:' + NARROW + 'px){',
+    '  html.m2 .mc-panel{width:auto}',
+    '  html.m2 .mc-p-in{padding:16px 16px 2px!important}',
+    '  html.m2 .mc-p-top{margin-bottom:18px!important}',
+    '  html.m2 .mc-p-title{font-size:14px!important}',
+    '  html.m2 .mc-p-sec{margin-top:18px}',
+    '  html.m2 .mc-p-nav{padding:18px 16px 16px}',
+    '}',
     '@media (prefers-reduced-motion: reduce){.m2m,.m2i,.m2c,.m2k,.m2p-shot img{transition:none!important}}'
   ].join('\n');
 
