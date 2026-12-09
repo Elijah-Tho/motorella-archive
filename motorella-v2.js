@@ -346,7 +346,8 @@
     '.m2p-bar{display:none}',
     '@media (max-width:' + NARROW + 'px){',
     '  .m2p-grid{display:block}',
-    '  .m2p-gal{padding-top:calc(48px + env(safe-area-inset-top,0px))}',
+    // (phones: the pictures swipe from one edge of the screen to the other)
+    '  .m2p-gal{position:relative;width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);padding-top:calc(48px + env(safe-area-inset-top,0px))}',
     '  .m2p-stack{flex-direction:row;align-items:stretch;padding:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;height:66vh;height:66svh}',
     '  .m2p-stack::-webkit-scrollbar{display:none}',
     '  .m2p-shot{flex:0 0 100%;height:100%;padding:0;scroll-snap-align:center;scroll-snap-stop:always}',
