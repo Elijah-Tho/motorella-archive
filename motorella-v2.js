@@ -101,6 +101,7 @@
     '.m2m a,.m2m button{display:inline-block;padding:0;margin:0;background:none;border:0;cursor:pointer;color:' + INK + ';text-decoration:none;',
     '  font:400 11px/20px ' + F + ';letter-spacing:.02em;text-transform:uppercase;text-align:left;text-underline-offset:2px;text-decoration-thickness:1px}',
     '.m2m a:hover,.m2m button:hover,.m2m .is-here{text-decoration:underline}',
+    '.m2m span{display:inline-block;font:400 11px/20px ' + F + ';letter-spacing:.02em;text-transform:uppercase;color:' + INK + '}',
     '.m2m .is-soon,.m2m .is-soon:hover{color:#a3a3a3;cursor:default;text-decoration:none}',
     '.m2m .m2m-gap{height:20px}',
     '.m2m-ways{display:flex;gap:10px;padding-left:12px}',
@@ -109,6 +110,7 @@
     '.m2m-line{opacity:0;transform:translateY(-3px);transition:opacity .3s ease,transform .35s ease}',
     '.m2m.is-open .m2m-line{opacity:1;transform:none}',
     '@media (max-width:' + NARROW + 'px){',
+    '  .m2m span{font-size:12px;line-height:25px}',
     '  .m2h-menu{left:16px}.m2h-cart{right:14px}.m2h-cart .mini-cart-box{max-width:110px}',
     '  .m2m{left:8px;right:8px;width:auto;min-height:0;padding:50px 12px 22px}',
     '  .m2m-cols{grid-template-columns:1fr;gap:20px}',
@@ -170,6 +172,8 @@
     // ---- shop: the grid
     'html.m2.mh-shop .product-grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;column-gap:30px!important;row-gap:64px!important;',
     '  width:auto!important;max-width:none!important;margin-left:300px!important;margin-right:0!important;grid-auto-rows:auto!important;grid-template-rows:none!important}',
+    // (Webflow pins each card to a cell of its old eight-column grid: they flow freely in the new one)
+    'html.m2.mh-shop .product-grid > *{grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:stretch!important;align-self:start!important}',
     'html.m2.mh-shop .product-card{min-width:0!important;width:auto!important;max-width:none!important;height:auto!important;align-items:center}',
     'html.m2.mh-shop .product-card .product-image{width:100%!important;height:auto!important;aspect-ratio:4/5;object-fit:contain!important;max-width:none!important}',
     'html.m2.mh-shop .product-card .product-meta{justify-content:center;width:100%;margin-top:14px}',
@@ -182,7 +186,8 @@
     '.m2-none{grid-column:1/-1;padding:80px 0;text-align:center;font:400 10px/1.5 ' + F + ';letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a}',
     // the sidebar: the old fabric button goes (its dots still do the work, out of sight)
     'html.m2 .mtla-toggle-bar{display:none!important}',
-    'html.m2.mh-shop .products-count-row{display:flex!important;align-items:center;gap:0;width:auto!important}',
+    'html.m2.mh-shop .products-count-row{align-items:center;column-gap:0!important;width:auto!important;white-space:nowrap}',
+    'html.m2.mh-shop .products-count-row > [data-product-count]{margin-left:80px}',
     '.m2-lines{display:inline-flex;align-items:center;gap:12px;margin-left:22px}',
     '.m2-lines button,.m2-fbtn{padding:0;margin:0;background:none;border:0;cursor:pointer;font:400 8.5px/20px ' + F + ';letter-spacing:.06em;text-transform:uppercase;',
     '  color:var(--m2-title);text-underline-offset:2px;text-decoration-thickness:1px}',
@@ -210,7 +215,7 @@
 
     // ---- a product's own page
     'html.m2-pmode .shop-body,html.m2-pmode .sidebar,html.m2-pmode .m2-strip{display:none!important}',
-    'html.m2-pmode #product-view{display:none!important}',
+    'html.m2-pmode #product-view,html.m2-pmode .motorella-material{display:none!important}',
     '.m2p{display:none;position:relative;background:#f1f1f1;color:' + INK + '}',
     'html.m2-pmode .m2p{display:block}',
     'html.m2-pmode .shop-wrapper{padding-bottom:var(--motorella-footer-h,90px)!important;min-height:100vh}',
@@ -218,7 +223,7 @@
     '.m2p-gal{position:relative}',
     '.m2p-stack{display:flex;flex-direction:column;align-items:center;padding:0 0 40px 2vw}',
     '.m2p-shot{position:relative;width:100%;height:100vh;height:100svh;display:flex;align-items:center;justify-content:center;margin:0;padding:56px 0 8px;box-sizing:border-box}',
-    '.m2p-shot img{display:block;max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;-webkit-user-drag:none;opacity:0;filter:blur(10px);transition:opacity .6s ease,filter .7s ease}',
+    '.m2p-shot img{display:block;max-width:min(100%,36vw);max-height:100%;width:auto;height:100%;object-fit:contain;-webkit-user-drag:none;opacity:0;filter:blur(10px);transition:opacity .6s ease,filter .7s ease}',
     '.m2p-shot img.is-in{opacity:1;filter:none}',
     '.m2p-dots{position:fixed;z-index:40;left:126px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:11px;transition:opacity .3s ease}',
     '.m2p-dots.is-gone{opacity:0;pointer-events:none}',
@@ -253,7 +258,7 @@
     // the size chart (inches or centimetres; a pointer on a box lights up its row and its column)
     '.m2sc-units{display:flex;justify-content:center;align-items:center;gap:8px;margin:0 0 9px;font:700 8.5px/1 ' + F + ';letter-spacing:.08em;text-transform:uppercase}',
     '.m2sc-units i{width:1px;height:9px;background:#c8c8c8}',
-    '.m2sc-units button{padding:2px 0;margin:0;background:none;border:0;cursor:pointer;font:inherit;letter-spacing:inherit;color:#a8a8a8;transition:color .2s ease}',
+    '.m2sc-units button{padding:2px 0;margin:0;background:none;border:0;cursor:pointer;font:inherit;letter-spacing:inherit;text-transform:uppercase;color:#a8a8a8;transition:color .2s ease}',
     '.m2sc-units button.is-on,.m2sc-units button:hover{color:' + INK + '}',
     '.m2sc{display:grid;border-top:1px solid rgba(0,0,0,.55);border-left:1px solid rgba(0,0,0,.55);font:400 8.5px/1.2 ' + F + ';letter-spacing:.02em;color:' + INK + '}',
     '.m2sc div{display:flex;align-items:center;justify-content:center;min-height:24px;padding:3px 4px;text-align:center;box-sizing:border-box;',
@@ -282,7 +287,7 @@
     '  .m2p-stack{flex-direction:row;align-items:stretch;padding:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;height:66vh;height:66svh}',
     '  .m2p-stack::-webkit-scrollbar{display:none}',
     '  .m2p-shot{flex:0 0 100%;height:100%;padding:0;scroll-snap-align:center;scroll-snap-stop:always}',
-    '  .m2p-shot img{height:100%}',
+    '  .m2p-shot img{height:100%;max-width:100%}',
     '  .m2p-dots{position:absolute;left:18px;top:calc(50% + 24px);gap:9px}',
     '  .m2p-dot{width:8px;height:8px}',
     '  .m2p-side{position:static;height:auto;display:block}',
@@ -672,14 +677,12 @@
           return;
         }
         if (it.ways) {
-          var b2 = btn('', line, it.label);
+          el('span', '', line, it.label);
           var ways = el('div', 'm2m-ways', c);
-          ways.hidden = true;
           [['Classic', it.ways.classic], ['Legacy', it.ways.legacy]].forEach(function (w) {
             if (w[1]) { var a2 = el('a', samePath(w[1]) ? 'is-here' : '', ways, w[0]); a2.href = w[1]; }
             else el('span', '', ways, w[0]);
           });
-          b2.addEventListener('click', function (e) { e.stopPropagation(); ways.hidden = !ways.hidden; });
           return;
         }
         var a = el('a', '', line, it.label);
