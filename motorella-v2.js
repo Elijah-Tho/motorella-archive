@@ -67,7 +67,7 @@
 
   // ------------------------------------------------------------------------------------------------ styles
   var PANEL_BG = 'rgba(249,249,249,.5)';   // (blurred panels: half see-through)
-  var LIFT = 'box-shadow:0 12px 40px rgba(0,0,0,.06),0 1px 3px rgba(0,0,0,.04)';
+  var LIFT = 'box-shadow:none';   // (panels float with no drop shadow)
   var PANEL_BLUR = '-webkit-backdrop-filter:blur(9px) saturate(1.1);backdrop-filter:blur(9px) saturate(1.1)';
   var CSS = [
     // Arial everywhere (Webflow's styles and the page embeds included)
@@ -196,7 +196,7 @@
     'html.m2.mh-shop .product-card:not(.m2-in){opacity:0!important;-webkit-filter:blur(12px)!important;filter:blur(12px)!important;transform:translateY(-28px)!important}',
     'html.m2.mh-shop .product-card{transition:opacity 450ms ease,filter 450ms ease,transform 450ms ease}',
     // (the cart reminder, on a computer: smaller, its right edge under the cart's)
-    'html.m2 .mh-note{background:rgba(246,246,247,.5)!important}',
+    'html.m2 .mh-note{background:rgba(246,246,247,.5)!important;box-shadow:none!important}',
     '@media (min-width:' + (NARROW + 1) + 'px){',
     '  html.m2 .mh-note{width:236px!important;left:auto!important;right:24px!important;gap:8px!important;padding:7px 10px 8px 7px!important;border-radius:12px!important}',
     '  html.m2 .mh-note-icon{width:24px!important;height:24px!important;border-radius:6px!important}',
