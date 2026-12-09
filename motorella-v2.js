@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.4/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.5/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -34,7 +34,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.4/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.5/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -257,7 +257,10 @@
     '@media (max-width:' + NARROW + 'px){',
     '  html.m2.mh-shop .sidebar .m2-lines,html.m2.mh-shop .sidebar .m2-filter{display:none}',
     '  .m2-strip{display:flex;position:sticky;top:calc(44px + env(safe-area-inset-top,0px));z-index:50;align-items:center;justify-content:space-between;',
-    '    margin:0 -20px 18px;padding:0 20px;height:34px;background:rgba(255,255,255,.5);' + PANEL_BLUR + '}',
+    '    margin:0 -20px 18px;padding:0 20px;height:34px;background:none}',
+    // (the strip's own frosted glass sits on a layer behind it: a blur on the strip itself would stop the filter panel
+    // inside it from blurring the products, as a blurred box only sees what is behind its blurred parent)
+    '  .m2-strip::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgba(255,255,255,.5);' + PANEL_BLUR + '}',
     '  .m2-strip .m2-lines{margin-left:0}',
     '  .m2-strip .m2-lines button,.m2-strip .m2-fbtn{font-size:10px}',
     '  .m2-strip .m2-filter{margin:0}',
@@ -514,9 +517,15 @@
       go.disabled = !items.length;
       size();
     }
-    // the cart grows with what is in it (to most of the screen; past that it scrolls inside)
+    // the cart grows with what is in it and shrinks again as things are removed (to most of the screen; past that it
+    // scrolls inside). The list is measured at its own height, not the panel's: a stretched list never reads smaller.
     function size() {
-      var h = top.offsetHeight + list.scrollHeight + foot.offsetHeight;
+      var keep = list.style.cssText;
+      list.style.flex = 'none';
+      list.style.height = 'auto';
+      var lh = list.offsetHeight;
+      list.style.cssText = keep;
+      var h = top.offsetHeight + lh + foot.offsetHeight;
       panel.style.setProperty('--m2c-h', Math.max(220, Math.ceil(h)) + 'px');
     }
     function open(on) {
