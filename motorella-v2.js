@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.8/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.9/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.8/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.9/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -1228,7 +1228,7 @@
       var im = c.querySelector('img.product-hero,.product-hero img,img[data-product-hero]') || document.querySelector('.product-page-photo img,img.product-page-photo');
       var u = im ? im.getAttribute('src') || '' : '';
       // (an image box still holding Webflow's placeholder counts as empty)
-      if (!im || !u || /placeholder\.(svg|png)/i.test(u)) return HERO.src;
+      if (!im || !u || /\/placeholder[^\/]*\.(svg|png)/i.test(u)) return HERO.src;
       return im.currentSrc || im.src || u;
     }
     function bySlug(s) { return cards().filter(function (c) { return data(c).slug === s; })[0] || null; }
@@ -1744,7 +1744,7 @@
 
   // the Nullwrk photo: this page's own, else the About page's (fetched once a visit), else the stand-in
   function nullPhoto(cb) {
-    function ok(u) { return u && !/placeholder\.(svg|png)/i.test(u); }
+    function ok(u) { return u && !/\/placeholder[^\/]*\.(svg|png)/i.test(u); }
     var im = document.querySelector('img.nullwrk-photo,.nullwrk-photo img');
     var u = im && (im.getAttribute('src') || '');
     if (ok(u)) return cb(im.currentSrc || im.src);
