@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.15/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.16/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.15/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.16/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -1812,9 +1812,9 @@
   DOCS[P.about] = {
     title: 'About',
     about: [
-      ['MOTORELLA', ' was established by ', 'NULLWRK', ' under a strict vision of supervision and corporate identity. Every collection is issued the way a company issues its equipment: numbered, documented and filed, made to be worn every day until it is no longer noticed.'],
-      ['The garments mirror what people already know about their own lives: the office chair, the lanyard, the commute, the uniform of the working week. Nothing is invented; it is recognised. ', 'MOTORELLA', ' takes what feels most familiar and reproduces it with care, until the familiar becomes slightly strange.'],
-      ['NULLWRK', ' oversees every part of ', 'MOTORELLA', ': the clothing, the campaigns, the objects and the world they belong to. It does not ask to be understood. It asks to be worn, on schedule.']
+      ['MOTORELLA', ' was established by ', 'NULLWRK', ' as a clothing company operating under a strict framework of supervision and corporate identity. This framework governs every stage of the company’s work, from design and production to presentation.'],
+      ['Each collection is developed from what people already know of their own lives: the uniforms, objects and routines of the working day. ', 'MOTORELLA', ' reproduces these references with precision, so that its products are familiar from the moment they are seen.'],
+      ['NULLWRK', ' directs all ', 'MOTORELLA', ' activity, including product design, campaigns, objects and digital platforms. Collections are issued in numbered series and recorded in the company archive.']
     ]
   };
   var NAMES = ['MOTORELLA', 'NULLWRK'];
@@ -1849,7 +1849,7 @@
     var t = el('div', 'm2n-text', box);
     var p0 = el('p', '', t);
     el('b', '', p0, 'Nullwrk:');
-    p0.appendChild(document.createTextNode(' the design and visual communication practice behind MOTORELLA. Nullwrk designs the collections, campaigns, objects, graphic systems and this website, building one world across clothing, print, film and digital space. Every piece is made to look like something you have already seen.'));
+    p0.appendChild(document.createTextNode(' the design and visual communication practice behind MOTORELLA. Nullwrk is responsible for the company’s collections, campaigns, objects, graphic systems and website.'));
     function group(rows) {
       var p = el('p', '', t);
       rows.forEach(function (r, i) {
