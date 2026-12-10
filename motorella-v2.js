@@ -431,6 +431,9 @@
     'html.m2-shopend .m2-end{display:block;width:100vw;margin-left:calc(50% - 50vw);box-sizing:border-box}',
     '.m2x{position:relative;display:block;box-sizing:border-box;margin:0;padding:0;background:#fff;color:' + INK + ';z-index:2}',
     '.m2x .m2-end{display:block}',
+    // (the © row in the shop footer's own lettering)
+    '.m2x .m2x-row{font:400 10px/20px Arial,Helvetica,sans-serif;letter-spacing:.4px;color:#aeaeae;text-transform:none}',
+    '.m2x .m2x-row a{color:inherit;text-decoration:none}',
     'html.m2-xend .mhome-foot{display:none!important}',
     // pages of one screen (the looks, the archive, a collection): they stay as they are, and the footer waits just
     // below the first screen. The page scrolls now, and what was pinned to the screen scrolls away with it
