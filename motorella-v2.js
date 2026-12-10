@@ -466,7 +466,8 @@
     '  .m2f{flex-direction:column;align-items:stretch;gap:36px;padding:48px 20px 0}',
     '  .m2f-mark{align-self:flex-end;width:150px}',
     '  .m2n{padding:80px 20px 96px}',
-    '  html.m2-pmode .mtla-footer--shop{bottom:84px!important;text-align:left;padding-left:20px!important;padding-right:20px!important}',
+    '  html.m2-pmode .mtla-footer--shop{bottom:84px!important;left:calc(50% - 50vw + 20px)!important;right:calc(50% - 50vw + 20px)!important;text-align:left}',
+    '  html.m2-pmode .mtla-footer--shop .footer-form{right:0!important}',
     '  .m2d{padding:96px 20px 56px;font-size:11px}',
     '  .m2d-about .m2d-body p{font-size:13.5px;margin-bottom:22px}',
     '  html.m2-doc .m2n{padding-top:40px;padding-bottom:56px}',
@@ -474,10 +475,10 @@
 
     // ---- the looks page's panel: the blurred half-white of the other panels, square, no outline; the look's name in
     // bold capitals over its words, both reading from the left
-    'html.m2 .lk-panel{background:' + PANEL_BG + '!important;' + PANEL_BLUR.replace(/;/g, '!important;') + '!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:18px 20px 16px!important}',
-    'html.m2 .lk-panel-stack{display:block!important;margin:0 0 12px!important;isolation:auto!important}',
+    'html.m2 .lk-panel{background:' + PANEL_BG + '!important;' + PANEL_BLUR.replace(/;/g, '!important;') + '!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:18px 20px 16px!important;text-align:left!important}',
+    'html.m2 .lk-panel-stack{display:block!important;place-items:start!important;justify-items:start!important;text-align:left!important;margin:0 0 12px!important;isolation:auto!important}',
     'html.m2 .lk-panel-eyebrow-glow{display:none!important}',
-    'html.m2 .lk-panel-eyebrow-text{display:block;font:700 16px/1.25 ' + F + '!important;letter-spacing:.01em!important;text-transform:uppercase;text-align:left!important;color:#2b2b2b!important;white-space:normal!important}',
+    'html.m2 .lk-panel-eyebrow-text{display:block!important;width:100%!important;margin:0!important;font:700 16px/1.25 ' + F + '!important;letter-spacing:.01em!important;text-transform:uppercase;text-align:left!important;color:#2b2b2b!important;white-space:normal!important}',
     'html.m2 .lk-panel-desc{font:400 9.5px/1.4 ' + F + '!important;letter-spacing:.01em!important;text-transform:uppercase;text-align:left!important;color:' + INK + '!important}',
     'html.m2 .lk-panel-desc a,html.m2 .lk-link{color:' + INK + '!important;text-decoration:underline!important;text-underline-offset:2px;text-decoration-thickness:1px;cursor:pointer}',
 
