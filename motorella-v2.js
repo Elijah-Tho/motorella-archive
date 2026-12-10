@@ -465,8 +465,11 @@
     '@media (max-width:' + NARROW + 'px){',
     '  .m2f{flex-direction:column;align-items:stretch;gap:36px;padding:48px 20px 0}',
     '  .m2f-mark{align-self:flex-end;width:150px}',
-    '  .m2n{padding:80px 20px 96px}',
-    '  html.m2-pmode .mtla-footer--shop{bottom:84px!important;left:calc(50% - 50vw + 20px)!important;right:calc(50% - 50vw + 20px)!important;text-align:left}',
+    '  .m2n{padding:80px 20px 36px}',
+    // (phones: the © and sign-up row follows the credits, inside the page's margins)
+    '  html.m2-pmode .shop-wrapper{display:flex!important;flex-direction:column!important}',
+    '  html.m2-pmode .m2-end{order:1}',
+    '  html.m2-pmode .mtla-footer--shop{order:2;position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;width:auto!important;margin:0 0 24px!important;text-align:left}',
     '  html.m2-pmode .mtla-footer--shop .footer-form{right:0!important}',
     '  .m2d{padding:96px 20px 56px;font-size:11px}',
     '  .m2d-about .m2d-body p{font-size:13.5px;margin-bottom:22px}',
