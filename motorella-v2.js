@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.20/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.21/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.20/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.21/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -487,7 +487,6 @@
     ".m2d li::before{content:'–';position:absolute;left:0}",
     '.m2d a{color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1px}',
     '.m2d-date{margin-top:36px!important;font-size:10px;letter-spacing:.02em;text-transform:uppercase;color:rgba(17,17,17,.5)}',
-    '.m2d-about .m2d-body p{max-width:640px;margin:0 0 28px;font-size:15px;line-height:1.45;letter-spacing:0}',
     '.m2d-name{letter-spacing:.06em}',
     'html.m2-doc .m2n{padding-top:70px;padding-bottom:70px}',
     '@media (max-width:' + NARROW + 'px){',
@@ -500,7 +499,6 @@
     '  html.m2-shopend .mtla-footer--shop,.m2x .mtla-footer--shop{order:2;position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;width:auto!important;margin:0 0 24px!important;text-align:left}',
     '  html.m2-shopend .mtla-footer--shop .footer-form,.m2x .mtla-footer--shop .footer-form{right:0!important}',
     '  .m2d{padding:96px 20px 56px;font-size:11px}',
-    '  .m2d-about .m2d-body p{font-size:13.5px;margin-bottom:22px}',
     '  html.m2-doc .m2n{padding-top:40px;padding-bottom:56px}',
     '}',
 
@@ -2037,7 +2035,8 @@
     }
     var first = document.body.firstElementChild;
     document.body.insertBefore(main, first && first.classList && first.classList.contains('m2h') ? first.nextSibling : first);
-    if (d.about) credits(document.body);
+    // (the Nullwrk portfolio ends About and each policy page alike)
+    credits(document.body);
   }
 
   // ------------------------------------------------------------------------------------------------ start
