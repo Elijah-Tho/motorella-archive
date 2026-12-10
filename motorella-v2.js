@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.19/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.20/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.19/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.20/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -276,6 +276,9 @@
     // and their photo)
     // (the same footer ends the shop's grid too, and the other pages, in a box of their own: .m2x)
     'html.m2-shopend .shop-wrapper{padding-bottom:0!important}',
+    // (the grid's own room underneath goes, so the footer follows the last products closely)
+    'html.m2-shopend .shop-body{padding-bottom:0!important}',
+    'html.m2-shopend .product-grid{margin-bottom:0!important}',
     'html.m2-shopend .mtla-footer--shop,.m2x .mtla-footer--shop{position:absolute!important;left:0!important;right:0!important;top:auto!important;bottom:44px!important;width:auto!important;height:28px!important;padding:16px 0 0!important;margin:0!important;box-sizing:border-box!important;line-height:12px!important;text-align:center;z-index:2}',
     'html.m2-shopend .mtla-footer--shop .footer-form,.m2x .mtla-footer--shop .footer-form{top:auto!important;bottom:0!important;transform:none!important}',
     '.m2p-grid{display:grid;grid-template-columns:56vw 1fr;align-items:start}',
@@ -461,6 +464,8 @@
     '.m2n-text a{color:inherit;text-decoration:none;text-underline-offset:2px;text-decoration-thickness:1px}',
     '.m2n-text a:hover{text-decoration:underline}',
     '.m2n-tail{display:flex;align-items:flex-start}',
+    // (a mark of no size at the end of the last line: it sits on the line the letters stand on)
+    '.m2n-base{display:inline-block;width:0;height:0;margin:0;padding:0;vertical-align:baseline}',
     // (the photo keeps close to the words, by the size of the words: a few letters' room after the longest line)
     '.m2n-tail-text{flex:none;width:auto;margin-right:5.4em;white-space:nowrap}',
     '.m2n-tail-text p:last-child{margin-bottom:0}',
@@ -1900,6 +1905,30 @@
     im.loading = 'lazy';
     im.onload = function () { im.classList.add('is-in'); };
     nullPhoto(function (u) { im.src = u; });
+    // the photo spans the words exactly: its top on the top of the capitals of "Team", its foot on the line the
+    // letters of "All rights reserved" stand on, whatever size a phone draws the words at
+    var ps = tt.querySelectorAll('p');
+    var firstText = ps[0] && ps[0].firstChild;
+    var mark = el('span', 'm2n-base', ps[ps.length - 1]);
+    function fit() {
+      if (!firstText || !tail.offsetParent) return;
+      var fs = parseFloat(getComputedStyle(tt).fontSize) || 9.5;
+      var rg = document.createRange();
+      rg.selectNodeContents(firstText);
+      var r1 = rg.getBoundingClientRect(), tr = tail.getBoundingClientRect(), mr = mark.getBoundingClientRect();
+      if (!r1.height || !tr.height) return;
+      // (the text's box runs from the top of its tallest letters; capitals stand 0.19em lower in Arial)
+      var top = r1.top + 0.19 * fs - tr.top, base = mr.bottom - tr.top, h = base - top;
+      if (h < 30) return;
+      fig.style.marginTop = top.toFixed(2) + 'px';
+      fig.style.height = h.toFixed(2) + 'px';
+      fig.style.width = (h * 0.8).toFixed(2) + 'px';
+    }
+    if ('ResizeObserver' in window) new ResizeObserver(fit).observe(tt);
+    window.addEventListener('resize', fit);
+    window.addEventListener('load', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    setTimeout(fit, 0);
     return box;
   }
 
