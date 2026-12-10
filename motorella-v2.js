@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.21/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.22/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.21/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.22/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -489,6 +489,8 @@
     '.m2d-date{margin-top:36px!important;font-size:10px;letter-spacing:.02em;text-transform:uppercase;color:rgba(17,17,17,.5)}',
     '.m2d-name{letter-spacing:.06em}',
     'html.m2-doc .m2n{padding-top:70px;padding-bottom:70px}',
+    // (with the © row under it, the credits end where the row stands, as on the other pages)
+    'html.m2-doc .m2x .m2n{padding-bottom:44px}',
     '@media (max-width:' + NARROW + 'px){',
     '  .m2f{flex-direction:column;align-items:stretch;gap:36px;padding:48px 20px 0}',
     '  .m2f-mark{align-self:flex-end;width:150px}',
@@ -500,6 +502,7 @@
     '  html.m2-shopend .mtla-footer--shop .footer-form,.m2x .mtla-footer--shop .footer-form{right:0!important}',
     '  .m2d{padding:96px 20px 56px;font-size:11px}',
     '  html.m2-doc .m2n{padding-top:40px;padding-bottom:56px}',
+    '  html.m2-doc .m2x .m2n{padding-bottom:36px}',
     '}',
 
     // ---- the looks page's panel: the blurred half-white of the other panels, square, no outline; the look's name in
@@ -1971,7 +1974,8 @@
   // the same footer on the other pages: the links, the credits, and the © row with the sign-up (the page's own
   // newsletter form, when it has one, is moved into the row by the site script). On one-screen pages it waits just
   // below the first screen.
-  function siteEnd(tall) {
+  // (About and the policy pages take it without the links: the credits and the © row)
+  function siteEnd(tall, noLinks) {
     var de = document.documentElement;
     de.classList.add('m2-xend');
     var x = el('div', 'm2x' + (tall ? ' m2x-tall' : ''));
@@ -1980,7 +1984,7 @@
     var a = el('a', '', row, 'motorella');
     a.href = P.home;
     var end = el('div', 'm2-end', x);
-    footLinks(end);
+    if (!noLinks) footLinks(end);
     credits(end);
     var main = document.querySelector('main.mhome');
     if (main && main.parentNode === document.body) document.body.insertBefore(x, main.nextSibling);
@@ -2035,8 +2039,8 @@
     }
     var first = document.body.firstElementChild;
     document.body.insertBefore(main, first && first.classList && first.classList.contains('m2h') ? first.nextSibling : first);
-    // (the Nullwrk portfolio ends About and each policy page alike)
-    credits(document.body);
+    // (the Nullwrk portfolio and the © row with the sign-up end About and each policy page alike)
+    siteEnd(false, true);
   }
 
   // ------------------------------------------------------------------------------------------------ start
