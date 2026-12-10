@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.13/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.14/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.13/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.14/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -272,7 +272,10 @@
     '.m2p{display:none;position:relative;background:#fff;color:' + INK + '}',
     'html.m2-pmode .m2p{display:block}',
     'html.m2-pmode .shop-wrapper{padding-top:0!important;padding-bottom:0!important;min-height:100vh}',
-    'html.m2-pmode .mtla-footer--shop{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;width:100vw!important;max-width:none!important;margin-left:calc(50% - 50vw)!important}',
+    // (the shop's own footer, © and the email sign-up, sits at the very bottom, level with the last line of the credits
+    // and their photo)
+    'html.m2-pmode .mtla-footer--shop{position:absolute!important;left:0!important;right:0!important;top:auto!important;bottom:44px!important;width:auto!important;height:28px!important;padding:16px 0 0!important;margin:0!important;box-sizing:border-box!important;line-height:12px!important;text-align:center;z-index:2}',
+    'html.m2-pmode .mtla-footer--shop .footer-form{top:auto!important;bottom:0!important;transform:none!important}',
     '.m2p-grid{display:grid;grid-template-columns:56vw 1fr;align-items:start}',
     '.m2p-gal{position:relative}',
     '.m2p-stack{display:flex;flex-direction:column;align-items:center;padding:0 0 40px 2vw}',
@@ -357,7 +360,7 @@
     '  .m2p-info{width:auto;margin:0;max-height:none;overflow:visible;padding:30px 20px 10px}',
     '  .m2p-hero{margin-bottom:28px}',
     '  .m2p-price{margin-top:14px}',
-    '  .m2p-add{display:none}',
+    '  .m2p-add{margin-top:20px;font-size:10px}',
     // (phones: the rail runs from one edge of the screen to the other; its label and first product start in line
     // with the words above, --m2p-in being how far in the page sits)
     '  .m2p-rail{width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}',
@@ -423,19 +426,23 @@
     'html.m2 .nullwrk-photo,html.m2.m2-doc .page-text{display:none!important}',
     '.m2-end{display:none}',
     'html.m2-pmode .m2-end{display:block;width:100vw;margin-left:calc(50% - 50vw);box-sizing:border-box}',
-    '.m2f{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;padding:64px 38px 0;box-sizing:border-box}',
+    '.m2f{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;padding:80px 38px 0;box-sizing:border-box}',
     '.m2f-links{display:flex;flex-direction:column;align-items:flex-start}',
     '.m2f-links a,.m2f-links button{display:block;padding:0;margin:0;background:none;border:0;cursor:pointer;font:400 11px/20px ' + F + ';letter-spacing:.02em;text-transform:uppercase;text-align:left;color:' + INK + ';text-decoration:none;text-underline-offset:3px;text-decoration-thickness:1px}',
     '.m2f-links a:hover,.m2f-links button:hover,.m2f-links .is-here{text-decoration:underline}',
     '.m2f-mark{display:block;flex:none;width:clamp(150px,15vw,240px);margin:0 0 4px}',
     '.m2f-mark img{display:block;width:100%;height:auto}',
-    '.m2n{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;min-height:min(660px,100vh);padding:120px 38px 44px;box-sizing:border-box;color:' + INK + '}',
+    '.m2n{display:block;padding:120px 38px 44px;box-sizing:border-box;color:' + INK + '}',
     '.m2n-text{max-width:620px;font:400 9.5px/1.3 ' + F + ';letter-spacing:.01em}',
     '.m2n-text p{margin:0 0 1.3em}',
     '.m2n-text b{font-weight:400}',
     '.m2n-text a{color:inherit;text-decoration:none;text-underline-offset:2px;text-decoration-thickness:1px}',
     '.m2n-text a:hover{text-decoration:underline}',
-    '.m2n-photo{align-self:center;flex:none;width:118px;aspect-ratio:4/5;margin:70px 0 0;padding:0;overflow:hidden;background:#f3f3f3}',
+    '.m2n-tail{display:flex;align-items:flex-start}',
+    '.m2n-tail-text{flex:none;width:128px}',
+    '.m2n-tail-text p:last-child{margin-bottom:0}',
+    // (as tall as those three groups: six lines and two gaps, 4:5)
+    '.m2n-photo{flex:none;width:8.32em;height:10.4em;margin:0;padding:0;overflow:hidden;background:#f3f3f3}',
     '.m2n-photo img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(8px);transition:opacity .6s ease,filter .7s ease}',
     '.m2n-photo img.is-in{opacity:1;filter:none}',
 
@@ -454,16 +461,25 @@
     '.m2d-date{margin-top:36px!important;font-size:10px;letter-spacing:.02em;text-transform:uppercase;color:rgba(17,17,17,.5)}',
     '.m2d-about .m2d-body p{max-width:640px;margin:0 0 28px;font-size:15px;line-height:1.45;letter-spacing:0}',
     '.m2d-name{letter-spacing:.06em}',
-    'html.m2-doc .m2n{min-height:min(660px,100vh);padding-top:70px}',
+    'html.m2-doc .m2n{padding-top:70px;padding-bottom:70px}',
     '@media (max-width:' + NARROW + 'px){',
     '  .m2f{flex-direction:column;align-items:stretch;gap:36px;padding:48px 20px 0}',
     '  .m2f-mark{align-self:flex-end;width:150px}',
-    '  .m2n{min-height:0;padding:80px 20px 40px}',
-    '  .m2n-photo{width:96px;margin-top:56px}',
+    '  .m2n{padding:80px 20px 96px}',
+    '  html.m2-pmode .mtla-footer--shop{bottom:84px!important;text-align:left;padding-left:20px!important;padding-right:20px!important}',
     '  .m2d{padding:96px 20px 56px;font-size:11px}',
     '  .m2d-about .m2d-body p{font-size:13.5px;margin-bottom:22px}',
-    '  html.m2-doc .m2n{min-height:0;padding-top:40px}',
+    '  html.m2-doc .m2n{padding-top:40px;padding-bottom:56px}',
     '}',
+
+    // ---- the looks page's panel: the blurred half-white of the other panels, square, no outline; the look's name in
+    // bold capitals over its words, both reading from the left
+    'html.m2 .lk-panel{background:' + PANEL_BG + '!important;' + PANEL_BLUR.replace(/;/g, '!important;') + '!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:18px 20px 16px!important}',
+    'html.m2 .lk-panel-stack{display:block!important;margin:0 0 12px!important;isolation:auto!important}',
+    'html.m2 .lk-panel-eyebrow-glow{display:none!important}',
+    'html.m2 .lk-panel-eyebrow-text{display:block;font:700 16px/1.25 ' + F + '!important;letter-spacing:.01em!important;text-transform:uppercase;text-align:left!important;color:#2b2b2b!important;white-space:normal!important}',
+    'html.m2 .lk-panel-desc{font:400 9.5px/1.4 ' + F + '!important;letter-spacing:.01em!important;text-transform:uppercase;text-align:left!important;color:' + INK + '!important}',
+    'html.m2 .lk-panel-desc a,html.m2 .lk-link{color:' + INK + '!important;text-decoration:underline!important;text-underline-offset:2px;text-decoration-thickness:1px;cursor:pointer}',
 
     // ---- the collection pictures' panels (classic views): the same white
     'html.m2 .mc-panel{background:rgba(252,252,252,0)!important}',
@@ -1822,7 +1838,7 @@
     }).catch(function () { if (c === null) cb(NW.photo); });
   }
 
-  // the Nullwrk credits, laid out like a studio's colophon: the words at the top, the passport photo at the foot
+  // the Nullwrk credits, laid out like a studio's colophon: the words, the passport photo beside their last lines
   function credits(parent) {
     var box = el('section', 'm2n', parent);
     box.setAttribute('aria-label', 'Nullwrk');
@@ -1842,10 +1858,15 @@
     }
     group(['Selected Work', ['Collection 01', P.c01c], ['Archive', P.archive]]);
     group(['Services', 'Art Direction', 'Fashion Design', 'Graphic Systems', 'Visual Identities', 'Visual Strategies', 'Web Design']);
+    var tail = el('div', 'm2n-tail', t);
+    var tt = el('div', 'm2n-tail-text', tail);
+    var keep = t;
+    t = tt;
     group(['Team', 'Nullwrk']);
     group([['E-mail', 'mailto:' + NW.mail], ['Instagram', NW.ig]]);
     group(['© ' + new Date().getFullYear() + ' Nullwrk', 'All rights reserved']);
-    var fig = el('figure', 'm2n-photo', box);
+    t = keep;
+    var fig = el('figure', 'm2n-photo', tail);
     var im = el('img', '', fig);
     im.alt = 'Nullwrk';
     im.decoding = 'async';
