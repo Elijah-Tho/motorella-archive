@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.16/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.17/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.16/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.17/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -1849,7 +1849,7 @@
     var t = el('div', 'm2n-text', box);
     var p0 = el('p', '', t);
     el('b', '', p0, 'Nullwrk:');
-    p0.appendChild(document.createTextNode(' the design and visual communication practice behind MOTORELLA. Nullwrk is responsible for the company’s collections, campaigns, objects, graphic systems and website.'));
+    p0.appendChild(document.createTextNode(' the design and visual communication practice behind MOTORELLA. Nullwrk designs the collections, campaigns, objects, graphic systems and this website, building one world across clothing, print, film and digital space. Every piece is made to look like something you have already seen.'));
     function group(rows) {
       var p = el('p', '', t);
       rows.forEach(function (r, i) {
