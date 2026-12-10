@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.17/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.18/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.17/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.18/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -360,7 +360,8 @@
     '  .m2p-info{width:auto;margin:0;max-height:none;overflow:visible;padding:30px 20px 10px}',
     '  .m2p-hero{margin-bottom:28px}',
     '  .m2p-price{margin-top:14px}',
-    '  .m2p-add{margin-top:20px;font-size:10px}',
+    '  .m2p-add{margin-top:20px;font-size:10px;line-height:14px;padding:8px 14px;background:rgba(24,24,28,.92);color:#fff;text-decoration:none!important}',
+    '  .m2p-add:active{background:rgba(14,14,17,.96)}',
     // (phones: the rail runs from one edge of the screen to the other; its label and first product start in line
     // with the words above, --m2p-in being how far in the page sits)
     '  .m2p-rail{width:100vw;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}',
@@ -1974,6 +1975,17 @@
     st.textContent = CSS;
     document.head.appendChild(st);
     document.documentElement.classList.add('m2');
+    // the 404 page: only "404" in Arial on white, nothing else
+    if (/^\s*(404|not found)/i.test(document.title) && document.querySelector('.utility-page-wrap')) {
+      document.documentElement.classList.add('m2-404');
+      var s4 = el('style');
+      s4.textContent = 'html.m2-404,html.m2-404 body{background:#fff!important;margin:0;height:100%}' +
+        'html.m2-404 body > *:not(.m2-404-t){display:none!important}' +
+        '.m2-404-t{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;margin:0;font:400 10px/1 Arial,Helvetica,sans-serif;color:' + INK + ';letter-spacing:.02em}';
+      document.head.appendChild(s4);
+      el('p', 'm2-404-t', document.body, '404');
+      return;
+    }
     if (LANDING) document.documentElement.classList.add('m2-landing');
     if (!LANDING) {
       header();
