@@ -440,9 +440,12 @@
     '.m2x.m2x-tall{position:absolute;left:0;right:0;top:100vh;top:100svh}',
     'html.m2-tall{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:auto!important}',
     'html.m2-tall body{height:auto!important;min-height:100%!important;overflow:visible!important;overscroll-behavior:auto!important}',
-    'html.m2-tall .sidebar,html.m2-tall .lk-row,html.m2-tall .lk-backdrop,html.m2-tall .lk-panel,html.m2-tall .lk-return,' +
+    'html.m2-tall-looks .sidebar,html.m2-tall .lk-row,html.m2-tall .lk-backdrop,html.m2-tall .lk-panel,html.m2-tall .lk-return,' +
       'html.m2-tall .chair-stage,html.m2-tall.mtla-chairs-page .foot,html.m2-tall .chair-veil,html.m2-tall .chair-caption,' +
       'html.m2-tall .mc-stage,html.m2-tall .mc-ui,html.m2-tall .mc-panel,html.m2-tall .mc-veil,html.m2-tall .mc-view{position:absolute!important}',
+    // (on the looks the row and its label sit inside the page's wrapper: it lets go of them, so they still measure
+    // from the top of the page as they did from the screen)
+    'html.m2-tall-looks .shop-wrapper,html.m2-tall-looks .shop-body{position:static!important}',
     // (phones: an up or down swipe on the chairs or the pictures scrolls the page; sideways still turns and pages)
     'html.m2-tall .mc-stage,html.m2-tall .chair-stage,html.m2-tall .chair-stage canvas{touch-action:pan-y!important}',
     '.m2f{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;padding:80px 38px 0;box-sizing:border-box}',
@@ -1956,6 +1959,7 @@
     if (main && main.parentNode === document.body) document.body.insertBefore(x, main.nextSibling);
     else document.body.appendChild(x);
     if (tall) de.classList.add('m2-tall');
+    if (tall && path === P.looks) de.classList.add('m2-tall-looks');
   }
 
   // a policy page or About
