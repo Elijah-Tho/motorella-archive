@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.14/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.15/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.14/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.15/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -287,7 +287,7 @@
     '.m2p-dot{display:block;width:9px;height:9px;padding:0;margin:0;border:0;border-radius:0;cursor:pointer;background:var(--m2-sq,#8a8181);opacity:.28;transition:opacity .25s ease,transform .25s ease}',
     '.m2p-dot:hover{opacity:.6}.m2p-dot.is-on{opacity:1}',
     '.m2p-side{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center}',
-    '.m2p-hero{margin:0 0 57px;padding:0;width:100%;aspect-ratio:376/186;overflow:hidden;background:#f4f4f4}',
+    '.m2p-hero{margin:0 0 57px;padding:0;width:100%;aspect-ratio:376/186;overflow:hidden;background:transparent}',
     '.m2p-hero img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(8px);transition:opacity .6s ease,filter .7s ease}',
     '.m2p-hero img.is-in{opacity:1;filter:none}',
     // (the Webflow blocks that only hold the product pages\' photos never show on the shop itself)
@@ -442,7 +442,7 @@
     '.m2n-tail-text{flex:none;width:128px}',
     '.m2n-tail-text p:last-child{margin-bottom:0}',
     // (as tall as those three groups: six lines and two gaps, 4:5)
-    '.m2n-photo{flex:none;width:8.32em;height:10.4em;margin:0;padding:0;overflow:hidden;background:#f3f3f3}',
+    '.m2n-photo{flex:none;width:8.32em;height:10.4em;margin:0;padding:0;overflow:hidden;background:transparent}',
     '.m2n-photo img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;filter:blur(8px);transition:opacity .6s ease,filter .7s ease}',
     '.m2n-photo img.is-in{opacity:1;filter:none}',
 
