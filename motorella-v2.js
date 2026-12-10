@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.18/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.19/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.18/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.19/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -274,8 +274,10 @@
     'html.m2-pmode .shop-wrapper{padding-top:0!important;padding-bottom:0!important;min-height:100vh}',
     // (the shop's own footer, © and the email sign-up, sits at the very bottom, level with the last line of the credits
     // and their photo)
-    'html.m2-pmode .mtla-footer--shop{position:absolute!important;left:0!important;right:0!important;top:auto!important;bottom:44px!important;width:auto!important;height:28px!important;padding:16px 0 0!important;margin:0!important;box-sizing:border-box!important;line-height:12px!important;text-align:center;z-index:2}',
-    'html.m2-pmode .mtla-footer--shop .footer-form{top:auto!important;bottom:0!important;transform:none!important}',
+    // (the same footer ends the shop's grid too, and the other pages, in a box of their own: .m2x)
+    'html.m2-shopend .shop-wrapper{padding-bottom:0!important}',
+    'html.m2-shopend .mtla-footer--shop,.m2x .mtla-footer--shop{position:absolute!important;left:0!important;right:0!important;top:auto!important;bottom:44px!important;width:auto!important;height:28px!important;padding:16px 0 0!important;margin:0!important;box-sizing:border-box!important;line-height:12px!important;text-align:center;z-index:2}',
+    'html.m2-shopend .mtla-footer--shop .footer-form,.m2x .mtla-footer--shop .footer-form{top:auto!important;bottom:0!important;transform:none!important}',
     '.m2p-grid{display:grid;grid-template-columns:56vw 1fr;align-items:start}',
     '.m2p-gal{position:relative}',
     '.m2p-stack{display:flex;flex-direction:column;align-items:center;padding:0 0 40px 2vw}',
@@ -360,7 +362,7 @@
     '  .m2p-info{width:auto;margin:0;max-height:none;overflow:visible;padding:30px 20px 10px}',
     '  .m2p-hero{margin-bottom:28px}',
     '  .m2p-price{margin-top:14px}',
-    '  .m2p-add{margin-top:20px;font-size:10px;line-height:14px;padding:8px 14px;background:rgba(24,24,28,.92);color:#fff;text-decoration:none!important}',
+    '  .m2p-add{margin-top:20px;font-size:10px;line-height:14px;padding:3px 6px 2px;background:rgba(24,24,28,.92);color:#fff;text-decoration:none!important}',
     '  .m2p-add:active{background:rgba(14,14,17,.96)}',
     // (phones: the rail runs from one edge of the screen to the other; its label and first product start in line
     // with the words above, --m2p-in being how far in the page sits)
@@ -426,7 +428,20 @@
     // ---- the end of the product view: the links and wordmark, then the Nullwrk credits
     'html.m2 .nullwrk-photo,html.m2.m2-doc .page-text{display:none!important}',
     '.m2-end{display:none}',
-    'html.m2-pmode .m2-end{display:block;width:100vw;margin-left:calc(50% - 50vw);box-sizing:border-box}',
+    'html.m2-shopend .m2-end{display:block;width:100vw;margin-left:calc(50% - 50vw);box-sizing:border-box}',
+    '.m2x{position:relative;display:block;box-sizing:border-box;margin:0;padding:0;background:#fff;color:' + INK + ';z-index:2}',
+    '.m2x .m2-end{display:block}',
+    'html.m2-xend .mhome-foot{display:none!important}',
+    // pages of one screen (the looks, the archive, a collection): they stay as they are, and the footer waits just
+    // below the first screen. The page scrolls now, and what was pinned to the screen scrolls away with it
+    '.m2x.m2x-tall{position:absolute;left:0;right:0;top:100vh;top:100svh}',
+    'html.m2-tall{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:auto!important}',
+    'html.m2-tall body{height:auto!important;min-height:100%!important;overflow:visible!important;overscroll-behavior:auto!important}',
+    'html.m2-tall .sidebar,html.m2-tall .lk-row,html.m2-tall .lk-backdrop,html.m2-tall .lk-panel,html.m2-tall .lk-return,' +
+      'html.m2-tall .chair-stage,html.m2-tall.mtla-chairs-page .foot,html.m2-tall .chair-veil,html.m2-tall .chair-caption,' +
+      'html.m2-tall .mc-stage,html.m2-tall .mc-ui,html.m2-tall .mc-panel,html.m2-tall .mc-veil,html.m2-tall .mc-view{position:absolute!important}',
+    // (phones: an up or down swipe on the chairs or the pictures scrolls the page; sideways still turns and pages)
+    'html.m2-tall .mc-stage,html.m2-tall .chair-stage,html.m2-tall .chair-stage canvas{touch-action:pan-y!important}',
     '.m2f{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;padding:80px 38px 0;box-sizing:border-box}',
     '.m2f-links{display:flex;flex-direction:column;align-items:flex-start}',
     '.m2f-links a,.m2f-links button{display:block;padding:0;margin:0;background:none;border:0;cursor:pointer;font:400 11px/20px ' + F + ';letter-spacing:.02em;text-transform:uppercase;text-align:left;color:' + INK + ';text-decoration:none;text-underline-offset:3px;text-decoration-thickness:1px}',
@@ -440,7 +455,8 @@
     '.m2n-text a{color:inherit;text-decoration:none;text-underline-offset:2px;text-decoration-thickness:1px}',
     '.m2n-text a:hover{text-decoration:underline}',
     '.m2n-tail{display:flex;align-items:flex-start}',
-    '.m2n-tail-text{flex:none;width:128px}',
+    // (the photo keeps close to the words, by the size of the words: a few letters' room after the longest line)
+    '.m2n-tail-text{flex:none;width:auto;margin-right:5.4em;white-space:nowrap}',
     '.m2n-tail-text p:last-child{margin-bottom:0}',
     // (as tall as those three groups: six lines and two gaps, 4:5)
     '.m2n-photo{flex:none;width:8.32em;height:10.4em;margin:0;padding:0;overflow:hidden;background:transparent}',
@@ -468,10 +484,10 @@
     '  .m2f-mark{align-self:flex-end;width:150px}',
     '  .m2n{padding:80px 20px 36px}',
     // (phones: the © and sign-up row follows the credits, inside the page's margins)
-    '  html.m2-pmode .shop-wrapper{display:flex!important;flex-direction:column!important}',
-    '  html.m2-pmode .m2-end{order:1}',
-    '  html.m2-pmode .mtla-footer--shop{order:2;position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;width:auto!important;margin:0 0 24px!important;text-align:left}',
-    '  html.m2-pmode .mtla-footer--shop .footer-form{right:0!important}',
+    '  html.m2-shopend .shop-wrapper,.m2x{display:flex!important;flex-direction:column!important}',
+    '  html.m2-shopend .m2-end,.m2x .m2-end{order:1}',
+    '  html.m2-shopend .mtla-footer--shop,.m2x .mtla-footer--shop{order:2;position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;width:auto!important;margin:0 0 24px!important;text-align:left}',
+    '  html.m2-shopend .mtla-footer--shop .footer-form,.m2x .mtla-footer--shop .footer-form{right:0!important}',
     '  .m2d{padding:96px 20px 56px;font-size:11px}',
     '  .m2d-about .m2d-body p{font-size:13.5px;margin-bottom:22px}',
     '  html.m2-doc .m2n{padding-top:40px;padding-bottom:56px}',
@@ -1919,6 +1935,26 @@
     }
   }
 
+  // the same footer on the other pages: the links, the credits, and the © row with the sign-up (the page's own
+  // newsletter form, when it has one, is moved into the row by the site script). On one-screen pages it waits just
+  // below the first screen.
+  function siteEnd(tall) {
+    var de = document.documentElement;
+    de.classList.add('m2-xend');
+    var x = el('div', 'm2x' + (tall ? ' m2x-tall' : ''));
+    var row = el('footer', 'mtla-footer mtla-footer--shop m2x-row', x);
+    row.appendChild(document.createTextNode('© ' + new Date().getFullYear() + ', '));
+    var a = el('a', '', row, 'motorella');
+    a.href = P.home;
+    var end = el('div', 'm2-end', x);
+    footLinks(end);
+    credits(end);
+    var main = document.querySelector('main.mhome');
+    if (main && main.parentNode === document.body) document.body.insertBefore(x, main.nextSibling);
+    else document.body.appendChild(x);
+    if (tall) de.classList.add('m2-tall');
+  }
+
   // a policy page or About
   function docPage(d) {
     document.documentElement.classList.add('m2-doc');
@@ -1991,7 +2027,9 @@
       header();
       cart();
       info.watchOld();
-      if (SHOP) { shop(); productEnd(); }
+      if (SHOP) { document.documentElement.classList.add('m2-shopend'); shop(); productEnd(); }
+      else if (path === P.home) siteEnd(false);
+      else if (path === P.looks || path === P.archive || /^\/motorella-classic/.test(path)) siteEnd(true);
       if (DOCS[path]) docPage(DOCS[path]);
     }
     cookies();

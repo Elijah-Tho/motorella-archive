@@ -1,8 +1,8 @@
 /*!
  * MOTORELLA — site script (header, menus, shop, home)
  * One script for every page. In Webflow: Site settings > Custom code > Footer code:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.18/motorella-site.min.js" defer></script>
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.18/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.19/motorella-site.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.19/motorella-v2.min.js" defer></script>
  *   (motorella-v2.js, the white theme, runs after this one and takes over the header, menus, cart and product pages)
  *
  * - A header on every page: logo, the pages, the cart. Clear over the top of a page; once the page scrolls it turns
@@ -1697,6 +1697,8 @@
     rail.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { stopGlide(); hold(); } });
     rail.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !drag && !glideF) release(500); });
     rail.addEventListener('wheel', function (e) {
+      // (once the page is scrolled down to the footer, the wheel scrolls the page)
+      if ((window.scrollY || window.pageYOffset || 0) > 0) return;
       if (!hold()) return;
       e.preventDefault();
       move(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
@@ -2247,9 +2249,11 @@
   ].join('\n');
   function newsletter() {
     var n = 0;
-    (function find() {
+    // (looked for a moment later, so a footer row built by the v2 script, .m2x-row, is there to take it first)
+    setTimeout(find, 0);
+    function find() {
       var src = document.querySelector('.mh-news-src');
-      var foot = document.querySelector('.mhome-foot') || document.querySelector('.mtla-footer--shop') || document.querySelector('.mh-land-foot');
+      var foot = document.querySelector('.m2x-row') || document.querySelector('.mhome-foot') || document.querySelector('.mtla-footer--shop') || document.querySelector('.mh-land-foot');
       if (!src || !foot || !src.querySelector('form')) { if (n++ < 24) setTimeout(find, 250); return; }
       if (src.classList.contains('mh-news')) return;
       el('style', '', document.head, NEWS_CSS);
@@ -2313,7 +2317,7 @@
       var rz = 0;
       window.addEventListener('resize', function () { cancelAnimationFrame(rz); rz = requestAnimationFrame(place); });
       if (mq.addEventListener) mq.addEventListener('change', place); else if (mq.addListener) mq.addListener(place);
-    })();
+    }
   }
 
   // ------------------------------------------------------------------------------------------------ checkout
@@ -3269,6 +3273,11 @@
       if (e.ctrlKey) return;
       if (panel.contains(e.target) && panel.scrollHeight > panel.clientHeight + 2) return;
       if (H.root && H.root.contains(e.target)) return;
+      // the page scrolls on to the footer below: once it is scrolled down, and from the last picture on downwards
+      if (de.classList.contains('m2-tall') && !vOn) {
+        if ((window.scrollY || window.pageYOffset || 0) > 0) return;
+        if (e.deltaY > 0 && Math.abs(e.deltaY) >= Math.abs(e.deltaX) && sT >= vis.length - 1.05) return;
+      }
       e.preventDefault();
       if (!ready) return;
       var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -3364,7 +3373,7 @@
     if (IS.classic) classic();
     if (IS.arch) classicLinks();
     checkoutButton();
-    if (IS.home || IS.shop) newsletter();
+    newsletter();
     // the reminder: one still waiting is put straight back; otherwise the next is set
     var due = nudgePlan();
     if (nudgeState().pending) nudge(true);
