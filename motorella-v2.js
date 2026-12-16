@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.28/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.29/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -29,13 +29,13 @@
   var P = {
     home: '/motorella-home', shop: '/motorella-shop', looks: '/motorella-looks', archive: '/motorella-archive',
     c01: '/motorella-archive-01', c01c: '/motorella-classic-01', landing: '/motorella-landing', ntf: '/motorella-nine-to-five',
-    about: '/motorella-about', privacy: '/motorella-privacy-policy', terms: '/motorella-terms-of-service', returns: '/motorella-shipping-and-returns'
+    product: '/motorella-product', about: '/motorella-about', privacy: '/motorella-privacy-policy', terms: '/motorella-terms-of-service', returns: '/motorella-shipping-and-returns'
   };
   var path = location.pathname.replace(/\/+$/, '') || '/';
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.28/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.29/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -1648,17 +1648,361 @@
       e.preventDefault();
       e.stopImmediatePropagation();
       c.classList.remove('mh-sz');
-      go(data(c).slug, true);
+      location.href = P.product + '?product=' + encodeURIComponent(data(c).slug);
     }, true);
 
     // arriving at a product's address
     var q = new URLSearchParams(location.search).get('product');
+    // (the products have their own page now: an old address with ?product= goes on to it)
+    if (q) { location.replace(P.product + '?product=' + encodeURIComponent(q)); return { go: go, close: close }; }
     if (q) {
       enter();
       if (!go(q, false)) leave();
       else history.replaceState({ m2p: q }, '', location.pathname + location.search);
     }
     return { go: go, close: close };
+  }
+
+  // ------------------------------------------------------------------------------------------------ the product page (Webflow)
+  // The page /motorella-product is laid out in Webflow (main[data-product-page]); every part that changes with the
+  // product is marked with a custom attribute data-p, so it can be restyled, moved or renamed freely in Webflow:
+  //   title, price, collection, description, color-name, stock, message, add, size-chart, size-chart-toggle,
+  //   photos > photo (an image inside: one is kept as the model, one made per photo), dots > dot,
+  //   swatches > swatch, sizes > size, others > other (an image, other-title, other-color, other-price inside),
+  //   page-photo (the photo above the words: whatever image is set in Webflow, the same for every product).
+  // The products come from one place, catalog() below: today the product cards on the shop page (as set in Webflow);
+  // later Shopify, mapped into the same fields (title, collection, colour, colourways, price, description, photos,
+  // sizes with their stock, size chart), with nothing on the page itself having to change.
+  var PT_CSS = [
+    '[data-product-page] [data-p=dot].is-on,[data-product-page] [data-p=swatch].is-on{opacity:1}',
+    '[data-product-page] [data-p=dot]:hover{opacity:.6}[data-product-page] [data-p=swatch]:hover{opacity:.7}',
+    '[data-product-page] [data-p=size]:hover,[data-product-page] [data-p=size].is-on,[data-product-page] [data-p=add]:hover,[data-product-page] [data-p=size-chart-toggle]:hover,[data-product-page] [data-p=size-chart-toggle].is-on{text-decoration:underline;text-underline-offset:2px}',
+    '[data-product-page] [data-p=size].is-out{opacity:.45;text-decoration:line-through;cursor:default}',
+    '[data-product-page] [data-p=size-chart]:not(.is-open){display:none}',
+    '[data-product-page] [data-p=photo] img,[data-product-page] [data-p=other] img{opacity:0;filter:blur(10px);transition:opacity .6s ease,filter .7s ease}',
+    '[data-product-page] [data-p=photo] img.is-in,[data-product-page] [data-p=other] img.is-in{opacity:1;filter:none}',
+    '[data-product-page] [data-p=other]{cursor:pointer}',
+    '[data-product-page].is-loading [data-p]{visibility:hidden}',
+    '@media (min-width:768px){[data-product-page] [data-p=dots].is-gone{opacity:0;pointer-events:none}}',
+    '@media (max-width:767px){[data-product-page] [data-p=photos]{scroll-snap-type:x mandatory;scrollbar-width:none}[data-product-page] [data-p=photos]::-webkit-scrollbar{display:none}[data-product-page] [data-p=photo]{scroll-snap-align:center;scroll-snap-stop:always}[data-product-page] [data-p=add]{display:none}}'
+  ].join('');
+
+  // the products, in the shape the page fills from
+  var catalogP = null;
+  function catalog() {
+    if (catalogP) return catalogP;
+    catalogP = fetch(P.shop, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      return [].map.call(doc.querySelectorAll('.product-card'), productOfCard).filter(function (p) { return p.title; });
+    });
+    return catalogP;
+  }
+  function productOfCard(c) {
+    function text(s, a) { var e = c.querySelector(s); var t = e && norm(e.textContent); return t || norm(c.getAttribute(a)); }
+    var title = text('.product-title', 'data-product-title');
+    var color = norm(c.getAttribute('data-product-color')).toLowerCase();
+    var de = c.querySelector('.product-description'), desc = '';
+    if (de) {
+      var cl = de.cloneNode(true);
+      [].forEach.call(cl.querySelectorAll('br'), function (b) { b.replaceWith('\n'); });
+      desc = cl.textContent.replace(/[ \t]+/g, ' ').replace(/\n /g, '\n').trim();
+    }
+    var im = c.querySelector('.product-image');
+    var flat = c.getAttribute('data-product-image-flat') || (im && im.getAttribute('src')) || '';
+    var soldAll = /^(true|yes|1)$/i.test(c.getAttribute('data-sold-out') || '') || c.classList.contains('is-sold-out');
+    var stockAll = parseInt(c.getAttribute('data-product-stock') || c.getAttribute('data-stock') || '', 10);
+    return {
+      title: title, color: color, colorHex: c.getAttribute('data-product-color-hex') || HEX[color] || '#8a8181',
+      collection: norm(c.getAttribute('data-product-collection')) || 'Collection 01',
+      price: text('.product-price', 'data-product-price'), desc: desc, flat: flat,
+      imgs: [c.getAttribute('data-product-image-model'), flat, c.getAttribute('data-product-image-alt')].filter(function (u, i, a) { return u && a.indexOf(u) === i; }),
+      sizes: [].map.call(c.querySelectorAll('[data-size]'), function (s) {
+        var n = parseInt(s.getAttribute('data-stock') || '', 10);
+        return { code: s.getAttribute('data-size'), label: norm(s.textContent) || s.getAttribute('data-size'),
+          out: soldAll || /^(true|yes|1)$/i.test(s.getAttribute('data-sold-out') || '') || s.classList.contains('is-sold-out') || n === 0,
+          stock: isNaN(n) ? null : n };
+      }),
+      soldOut: soldAll, stock: isNaN(stockAll) ? null : stockAll,
+      chart: c.getAttribute('data-size-chart') || '', note: c.getAttribute('data-size-note') || '',
+      slug: slugify(title + (color ? '-' + color : ''))
+    };
+  }
+
+  function productTemplate(root) {
+    var st = el('style');
+    st.textContent = PT_CSS;
+    document.head.appendChild(st);
+    document.documentElement.classList.add('m2-pmode', 'm2-ptpl');
+    function q(k, inside) { return (inside || root).querySelector('[data-p="' + k + '"]'); }
+    function all(k, inside) { return [].slice.call((inside || root).querySelectorAll('[data-p="' + k + '"]')); }
+    // a list's first item is the model for the rest: kept aside, the list emptied, a copy made per item
+    function model(k) {
+      var items = all(k);
+      if (!items.length) return null;
+      var m = items[0].cloneNode(true);
+      items.forEach(function (n) { n.parentNode.removeChild(n); });
+      return m;
+    }
+    var holders = {};
+    ['photo', 'dot', 'swatch', 'size', 'other'].forEach(function (k) {
+      var first = q(k);
+      holders[k] = first ? first.parentNode : null;
+    });
+    var models = { photo: model('photo'), dot: model('dot'), swatch: model('swatch'), size: model('size'), other: model('other') };
+    var bar = el('div', 'm2p-bar', document.body);
+    var list = [], cur = null, sel = null, baseTitle = document.title;
+    root.classList.add('is-loading');
+
+    function setText(k, v, hideEmpty) {
+      all(k).forEach(function (n) { n.textContent = v || ''; if (hideEmpty) n.style.display = v ? '' : 'none'; });
+    }
+    function setImg(img, u, alt) {
+      if (!img) return;
+      img.removeAttribute('srcset');
+      img.removeAttribute('sizes');
+      img.classList.remove('is-in');
+      img.onload = function () { img.classList.add('is-in'); };
+      img.alt = alt || '';
+      img.src = u;
+      if (img.complete && img.naturalWidth) requestAnimationFrame(function () { img.classList.add('is-in'); });
+    }
+    function stockWords(d) {
+      if (d.soldOut || (d.sizes.length && d.sizes.every(function (s) { return s.out; }))) return 'Sold out';
+      var n = d.stock;
+      if (n == null && d.sizes.some(function (s) { return s.stock != null; })) n = d.sizes.reduce(function (a, s) { return a + (s.stock || 0); }, 0);
+      if (n != null && n > 0 && n <= 5) return 'Only ' + n + ' left';
+      return 'In stock';
+    }
+
+    function render(d) {
+      cur = d;
+      sel = null;
+      setText('title', d.title);
+      setText('collection', d.collection, true);
+      setText('price', usd(d.price));
+      setText('description', d.desc, true);
+      setText('color-name', d.color ? d.color.charAt(0).toUpperCase() + d.color.slice(1) : '—');
+      setText('stock', stockWords(d));
+      setText('message', '');
+      document.title = d.title + ' — motorella';
+
+      // the photos and their squares
+      var shots = [];
+      if (holders.photo && models.photo) {
+        holders.photo.innerHTML = '';
+        d.imgs.forEach(function (u, i) {
+          var f = models.photo.cloneNode(true);
+          holders.photo.appendChild(f);
+          var img = f.tagName === 'IMG' ? f : f.querySelector('img');
+          setImg(img, u, d.title + ' — ' + (i + 1));
+          if (img && i > 1) img.loading = 'lazy';
+          shots.push(f);
+        });
+      }
+      if (holders.dot && models.dot) {
+        holders.dot.innerHTML = '';
+        shots.forEach(function (f, i) {
+          var b = models.dot.cloneNode(true);
+          b.style.backgroundColor = d.colorHex;
+          b.setAttribute('role', 'button');
+          b.setAttribute('aria-label', 'Picture ' + (i + 1));
+          b.addEventListener('click', function () { goShot(i); });
+          holders.dot.appendChild(b);
+        });
+        var dots = q('dots') || holders.dot;
+        dots.style.display = shots.length < 2 ? 'none' : '';
+      }
+
+      // the colourways of the same product
+      var fam = [], seen = {};
+      list.forEach(function (x) {
+        if (x.title.toLowerCase() !== d.title.toLowerCase() || seen[x.color]) return;
+        seen[x.color] = 1;
+        fam.push(x);
+      });
+      if (holders.swatch && models.swatch) {
+        holders.swatch.innerHTML = '';
+        fam.forEach(function (x) {
+          var s = models.swatch.cloneNode(true);
+          s.style.backgroundColor = x.colorHex;
+          s.classList.toggle('is-on', x.slug === d.slug);
+          s.title = (x.color || '').toUpperCase();
+          s.setAttribute('role', 'button');
+          s.setAttribute('aria-label', x.color || 'colour');
+          s.addEventListener('click', function () { if (x.slug !== d.slug) go(x.slug, true); });
+          holders.swatch.appendChild(s);
+        });
+      }
+
+      // the sizes
+      var sizeBtns = [];
+      if (holders.size && models.size) {
+        holders.size.innerHTML = '';
+        d.sizes.forEach(function (s) {
+          var b = models.size.cloneNode(true);
+          b.textContent = s.label;
+          b.setAttribute('role', 'button');
+          b.classList.toggle('is-out', !!s.out);
+          b.addEventListener('click', function () { if (!s.out) pick(s); });
+          holders.size.appendChild(b);
+          sizeBtns.push(b);
+        });
+      }
+
+      // the size chart, folded
+      var chart = q('size-chart'), tog = q('size-chart-toggle');
+      if (chart) {
+        chart.innerHTML = '';
+        chart.classList.remove('is-open');
+        var has = sizeChart(chart, d.chart, d.note);
+        if (tog) {
+          var wrap = tog.parentNode && tog.parentNode !== root ? tog.parentNode : tog;
+          wrap.style.display = has ? '' : 'none';
+          tog.classList.remove('is-on');
+        }
+      }
+
+      // the phone's size and add, held at the foot of the screen
+      bar.innerHTML = '';
+      bar.classList.remove('is-pick');
+      var opts = el('div', 'm2p-bar-opts', bar);
+      var barSize = btn('m2p-bar-size', bar, 'Select size');
+      var barAdd = btn('m2p-bar-add', bar, d.soldOut ? 'Sold out' : 'Add to cart');
+      var optBtns = d.sizes.map(function (s) {
+        var b = btn('', opts, s.label);
+        if (s.out) b.disabled = true;
+        b.addEventListener('click', function () { pick(s); bar.classList.remove('is-pick'); });
+        return b;
+      });
+      barSize.addEventListener('click', function () { bar.classList.toggle('is-pick'); });
+      barAdd.addEventListener('click', function () {
+        if (!sel) { bar.classList.add('is-pick'); barSize.textContent = 'Select a size'; return; }
+        addNow();
+      });
+      function pick(s) {
+        sel = s;
+        sizeBtns.forEach(function (b, i) { b.classList.toggle('is-on', d.sizes[i] === s); });
+        optBtns.forEach(function (b, i) { b.classList.toggle('is-on', d.sizes[i] === s); });
+        barSize.textContent = 'Size: ' + s.label;
+        setText('message', '');
+      }
+      var open = d.sizes.filter(function (s) { return !s.out; });
+      if (open.length === 1 && d.sizes.length === 1) pick(open[0]);
+
+      // the other products
+      if (holders.other && models.other) {
+        holders.other.innerHTML = '';
+        var done = {};
+        done[d.slug] = 1;
+        list.forEach(function (x) {
+          if (done[x.slug]) return;
+          done[x.slug] = 1;
+          var it = models.other.cloneNode(true);
+          if (it.tagName === 'A') it.href = P.product + '?product=' + encodeURIComponent(x.slug);
+          setImg(it.querySelector('img'), x.flat, '');
+          var im = it.querySelector('img');
+          if (im) im.loading = 'lazy';
+          [['other-title', x.title], ['other-color', x.color ? x.color.charAt(0).toUpperCase() + x.color.slice(1) : ''], ['other-price', x.price]].forEach(function (p) {
+            [].forEach.call(it.querySelectorAll('[data-p="' + p[0] + '"]'), function (n) { n.textContent = p[1]; });
+          });
+          it.addEventListener('click', function (e) { e.preventDefault(); go(x.slug, true); });
+          holders.other.appendChild(it);
+        });
+      }
+
+      // which picture is in view: its square lights up
+      function active() {
+        var best = 0, bd = Infinity, stack = holders.photo;
+        if (!stack || !shots.length) return;
+        if (narrow()) best = Math.round(stack.scrollLeft / (stack.clientWidth || 1));
+        else {
+          var mid = window.innerHeight / 2;
+          shots.forEach(function (f, i) {
+            var r = f.getBoundingClientRect();
+            var dd = Math.abs(r.top + r.height / 2 - mid);
+            if (dd < bd) { bd = dd; best = i; }
+          });
+          var sr = stack.getBoundingClientRect(), dts = q('dots');
+          if (dts) dts.classList.toggle('is-gone', sr.bottom < window.innerHeight * 0.55 || sr.top > window.innerHeight * 0.45);
+        }
+        if (holders.dot) [].forEach.call(holders.dot.children, function (b, i) { b.classList.toggle('is-on', i === best); });
+      }
+      function goShot(i) {
+        var f = shots[i];
+        if (!f) return;
+        if (narrow()) holders.photo.scrollTo({ left: f.offsetLeft, behavior: reduce ? 'auto' : 'smooth' });
+        else window.scrollTo({ top: window.scrollY + f.getBoundingClientRect().top, behavior: reduce ? 'auto' : 'smooth' });
+      }
+      H.onMove = function () { requestAnimationFrame(active); };
+      active();
+      setTimeout(active, 120);
+      root.classList.remove('is-loading');
+    }
+
+    function addNow() {
+      if (!cur) return;
+      if (cur.soldOut) { setText('message', 'Sold out'); return; }
+      if (!sel) { setText('message', 'Select a size'); return; }
+      Cart.add({ id: cur.slug, title: cur.title, price: cur.price, image: cur.flat, size: sel.code || sel.label, color: cur.color });
+      setText('message', 'Added — ' + sel.label);
+      if (cartUI) cartUI.open(true);
+    }
+    all('add').forEach(function (a) {
+      a.setAttribute('role', 'button');
+      a.addEventListener('click', function (e) { e.preventDefault(); addNow(); });
+    });
+    var tg = q('size-chart-toggle');
+    if (tg) tg.addEventListener('click', function () {
+      var ch = q('size-chart');
+      if (!ch) return;
+      var on = !ch.classList.contains('is-open');
+      ch.classList.toggle('is-open', on);
+      tg.classList.toggle('is-on', on);
+    });
+    if (holders.photo) holders.photo.addEventListener('scroll', function () { if (H.onMove) H.onMove(); }, { passive: true });
+    window.addEventListener('scroll', function () { if (H.onMove) H.onMove(); }, { passive: true });
+    window.addEventListener('resize', function () { if (H.onMove) H.onMove(); });
+
+    // the other products drift slowly on their own until a pointer or a finger is on them
+    var view = q('others');
+    if (view) (function () {
+      var hold = false, last = 0, pos = 0;
+      view.addEventListener('pointerenter', function () { hold = true; });
+      view.addEventListener('pointerleave', function () { hold = false; });
+      view.addEventListener('touchstart', function () { hold = true; }, { passive: true });
+      view.addEventListener('touchend', function () { setTimeout(function () { hold = false; }, 1600); }, { passive: true });
+      (function step(t) {
+        var dt = last ? Math.min(64, t - last) : 16;
+        last = t;
+        var max = view.scrollWidth - view.clientWidth;
+        if (!hold && !reduce && max > 0) {
+          pos = Math.abs(pos - view.scrollLeft) > 2 ? view.scrollLeft : pos;
+          pos += dt * 0.03;
+          if (pos >= max) pos = 0;
+          view.scrollLeft = pos;
+        } else pos = view.scrollLeft;
+        requestAnimationFrame(step);
+      })(0);
+    })();
+
+    function bySlug(s) { return list.filter(function (x) { return x.slug === s; })[0] || null; }
+    function go(slug, push) {
+      var d = bySlug(slug) || list[0];
+      if (!d) return;
+      if (push) history.pushState({ m2p: d.slug }, '', P.product + '?product=' + encodeURIComponent(d.slug));
+      render(d);
+      if (push) window.scrollTo(0, 0);
+      setTimeout(ink, 60);
+    }
+    window.addEventListener('popstate', function () {
+      var s = new URLSearchParams(location.search).get('product');
+      if (s) go(s, false);
+    });
+    catalog().then(function (ps) {
+      list = ps;
+      if (!list.length) { root.classList.remove('is-loading'); return; }
+      go(new URLSearchParams(location.search).get('product') || list[0].slug, false);
+    }).catch(function () { root.classList.remove('is-loading'); });
   }
 
   // ------------------------------------------------------------------------------------------------ the size chart
@@ -2125,28 +2469,30 @@
   // - the hero: a small ENTER tag follows the pointer; a click anywhere on the photo goes to the shop (its own link)
   // - the product rows: drag or swipe sideways (the words at the start of a row slide away with it and come back when
   //   it is swiped back), the arrows step through them, and over a product its name and "Shop now" follow the pointer
+  var LGAP = 26;
   var HOME_CSS = [
     'html.m2-home2,html.m2-home2 body{background:#fff!important;background-image:none!important}',
     '@supports (height:100svh){html.m2-home2 .home-hero,html.m2-home2 .home-campaign{height:100svh}}',
     'html.m2-home2 .home-hero{-webkit-tap-highlight-color:transparent}',
     // the products
-    'html.m2-home2 .home-shop-row{overflow-x:auto!important;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}',
+    'html.m2-home2 .home-shop-row{overflow-x:auto!important;scroll-snap-type:none!important;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}',
     'html.m2-home2 .home-shop-row::-webkit-scrollbar{display:none}',
-    'html.m2-home2 .home-shop-row > *{scroll-snap-align:start}',
+    'html.m2-home2 .home-shop-row > *{scroll-snap-align:none!important}',
+    // (no names sitting on the products: with a mouse they follow the pointer, on a phone they are not shown)
+    'html.m2-home2 .home-card-info{display:none!important}',
     'html.m2-home2 .home-card img{-webkit-user-drag:none;user-select:none}',
-    '@media (hover:hover) and (pointer:fine){html.m2-home2 .home-shop-row{cursor:grab}',
-    // (with a mouse the name follows the pointer instead of sitting on the product)
-    '  html.m2-home2 .home-card-info{display:none!important}}',
-    'html.m2-home2 .home-shop-row.is-drag{cursor:grabbing;scroll-snap-type:none!important}',
+    '@media (hover:hover) and (pointer:fine){html.m2-home2 .home-shop-row{cursor:grab}}',
+    'html.m2-home2 .home-shop-row.is-drag{cursor:grabbing}',
     'html.m2-home2 .home-shop-row.is-drag .home-card{pointer-events:none}',
     '.home-shop-next,.m2h-prev{user-select:none;-webkit-user-select:none;transition:opacity .25s ease;z-index:2}',
     '.m2h-prev{position:absolute;left:18px;top:50%;font:400 18px/18px ' + F + ';color:#1d1d1f;cursor:pointer;opacity:0;pointer-events:none}',
     '.m2h-prev.is-on{opacity:1;pointer-events:auto}',
     '@media (max-width:767px){.m2h-prev{display:none}}',
     // the name over a product, following the pointer
-    '.m2h-label{position:fixed;left:0;top:0;z-index:1200;pointer-events:none;text-align:center;white-space:nowrap;opacity:0;transition:opacity .18s ease;background:rgba(255,255,255,.94);padding:4px 7px 5px;font-family:' + F + '}',
+    '.m2h-label{position:fixed;left:0;top:0;z-index:1200;pointer-events:none;text-align:center;white-space:nowrap;opacity:0;transition:opacity .18s ease;font-family:' + F + '}',
     '.m2h-label.is-on{opacity:1}',
-    '.m2h-label b{display:block;font:700 12px/15px ' + F + ';color:#1d1d1f}',
+    // (the name above the pointer's tip, "Shop now" below it, the tip in the middle of the gap)
+    '.m2h-label b{display:block;margin-bottom:' + LGAP + 'px;font:700 12px/15px ' + F + ';color:#1d1d1f}',
     '.m2h-label span{display:block;font:400 12px/15px ' + F + ';color:#55555a}'
   ].join('');
 
@@ -2157,22 +2503,20 @@
     st.textContent = HOME_CSS;
     document.head.appendChild(st);
     var fine = window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches;
-    [].forEach.call(main.querySelectorAll('section'), function (s) { if (!s.hasAttribute('data-mh-theme')) s.setAttribute('data-mh-theme', 'light'); });
-
-    // the hero: a small tag that follows the pointer, as the SOLD OUT one does
-    var tip = el('div', 'mh-tip m2h-tip', document.body, 'ENTER');
-    tip.setAttribute('aria-hidden', 'true');
-    var hero = main.querySelector('.home-hero');
-    if (hero && fine) {
-      var show = function (e) {
-        if (e.pointerType !== 'mouse') return;
-        tip.style.transform = 'translate(' + (e.clientX + 14) + 'px,' + (e.clientY + 14) + 'px)';
-        tip.classList.add('is-on');
-      };
-      hero.addEventListener('pointerenter', show);
-      hero.addEventListener('pointermove', show);
-      hero.addEventListener('pointerleave', function () { tip.classList.remove('is-on'); });
-    }
+    // the header's words: white over the photos, black over white (each can be changed in Webflow with the custom
+    // attribute data-mh-theme = dark / light on the section)
+    [].forEach.call(main.querySelectorAll('section,.home-hero,.home-campaign,.home-full'), function (s) {
+      if (!s.hasAttribute('data-mh-theme')) s.setAttribute('data-mh-theme', s.matches('.home-hero,.home-campaign,.home-full') ? 'dark' : 'light');
+    });
+    // a link to a place on the page (the credits' Nullwrk, to the Nullwrk part of the footer) glides there
+    main.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a) return;
+      var t = document.getElementById(a.getAttribute('href').slice(1));
+      if (!t) return;
+      e.preventDefault();
+      t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    });
 
     // over a product: its name and "Shop now" (the card's own words, as set in Webflow) follow the pointer
     var label = el('div', 'm2h-label', document.body);
@@ -2194,11 +2538,11 @@
           lShop.style.display = lShop.textContent ? '' : 'none';
           label.classList.add('is-on');
         }
-        label.style.transform = 'translate(' + Math.round(e.clientX - label.offsetWidth / 2) + 'px,' + Math.round(e.clientY + 18) + 'px)';
+        label.style.transform = 'translate(' + Math.round(e.clientX - label.offsetWidth / 2) + 'px,' + Math.round(e.clientY - lName.offsetHeight - LGAP / 2) + 'px)';
       }, { passive: true });
       document.addEventListener('pointerleave', labelOff);
     }
-    window.addEventListener('scroll', function () { tip.classList.remove('is-on'); labelOff(); }, { passive: true });
+    window.addEventListener('scroll', labelOff, { passive: true });
 
     // the product rows
     [].forEach.call(main.querySelectorAll('.home-shop'), function (sec) {
@@ -2208,7 +2552,7 @@
   }
 
   // a product row: drag with a mouse (a swipe or a trackpad already scrolls it), the arrows step two cards at a time;
-  // a drag settles on the nearest card (or back on the words at the start)
+  // nothing locks into place: a drag carries on a little with the speed it was let go at and stops wherever it stops
   function homeRow(row, sec, quiet) {
     var next = sec.querySelector('.home-shop-next');
     var prev = el('div', 'm2h-prev', sec, '‹');
@@ -2218,7 +2562,6 @@
     function cardW() { var c = row.querySelector('.home-card'); return c ? c.getBoundingClientRect().width : 240; }
     function max() { return row.scrollWidth - row.clientWidth; }
     function place() { prev.classList.toggle('is-on', row.scrollLeft > 4); }
-    function stops() { return [].map.call(row.children, function (c) { return c.offsetLeft - row.firstElementChild.offsetLeft; }); }
     function go(d) {
       var to = row.scrollLeft + d * cardW() * 2;
       if (d > 0 && row.scrollLeft >= max() - 4) to = 0;
@@ -2230,26 +2573,41 @@
     window.addEventListener('resize', place);
     row.scrollLeft = 0;
     place();
-    var down = null, moved = false;
+    var down = null, moved = false, glide = 0, v = 0, lastX = 0, lastT = 0;
     row.addEventListener('pointerdown', function (e) {
       if (e.pointerType !== 'mouse' || e.button) return;
+      cancelAnimationFrame(glide);
       down = { x: e.clientX, s: row.scrollLeft };
       moved = false;
+      v = 0; lastX = e.clientX; lastT = performance.now();
     });
     window.addEventListener('pointermove', function (e) {
       if (!down) return;
       var dx = e.clientX - down.x;
       if (!moved && Math.abs(dx) > 6) { moved = true; row.classList.add('is-drag'); quiet(); }
-      if (moved) row.scrollLeft = down.s - dx;
+      if (moved) {
+        row.scrollLeft = down.s - dx;
+        var now = performance.now(), dt = Math.max(1, now - lastT);
+        v = 0.8 * ((lastX - e.clientX) / dt) + 0.2 * v;
+        lastX = e.clientX; lastT = now;
+      }
     });
     window.addEventListener('pointerup', function () {
       if (!down) return;
       down = null;
       if (!moved) return;
       row.classList.remove('is-drag');
-      var at = row.scrollLeft, best = 0;
-      stops().forEach(function (x) { if (Math.abs(x - at) < Math.abs(best - at)) best = x; });
-      row.scrollTo({ left: Math.max(0, Math.min(max(), best)), behavior: reduce ? 'auto' : 'smooth' });
+      if (reduce || performance.now() - lastT > 90) return;
+      var t0 = performance.now();
+      (function step(t) {
+        var dt = Math.min(32, t - t0); t0 = t;
+        v *= Math.pow(0.95, dt / 16);
+        if (Math.abs(v) < 0.02) return;
+        var before = row.scrollLeft;
+        row.scrollLeft += v * dt;
+        if (row.scrollLeft === before) return;
+        glide = requestAnimationFrame(step);
+      })(t0);
     });
     row.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
     row.addEventListener('dragstart', function (e) { e.preventDefault(); });
@@ -2279,6 +2637,7 @@
       cart();
       info.watchOld();
       if (SHOP) { document.documentElement.classList.add('m2-shopend'); shop(); productEnd(); }
+      else if (path === P.product) { var pm = document.querySelector('[data-product-page]'); if (pm) productTemplate(pm); siteEnd(false); }
       else if (path === P.home) { var hm = document.querySelector('.home-main'); if (hm) homePage(hm); siteEnd(false); }
       else if (path === P.looks || path === P.archive || /^\/motorella-classic/.test(path)) siteEnd(true);
       if (DOCS[path]) docPage(DOCS[path]);
