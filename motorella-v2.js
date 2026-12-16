@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.30/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.31/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.30/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.31/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -2491,6 +2491,8 @@
     // the name over a product, following the pointer
     '.m2h-label{position:fixed;left:0;top:0;z-index:1200;pointer-events:none;text-align:center;white-space:nowrap;opacity:0;transition:opacity .18s ease;font-family:' + F + '}',
     '.m2h-label.is-on{opacity:1}',
+    '.m2h-label b,.m2h-label span{transition:color .2s ease}',
+    '.m2h-label.is-light b{color:#fff}.m2h-label.is-light span{color:rgba(255,255,255,.82)}',
     // (the name above the pointer's tip, "Shop now" below it, the tip in the middle of the gap)
     '.m2h-label b{display:block;margin-bottom:' + LGAP + 'px;font:700 12px/15px ' + F + ';color:#1d1d1f}',
     '.m2h-label span{display:block;font:400 12px/15px ' + F + ';color:#55555a}'
@@ -2538,11 +2540,50 @@
           lShop.style.display = lShop.textContent ? '' : 'none';
           label.classList.add('is-on');
         }
-        label.style.transform = 'translate(' + Math.round(e.clientX - label.offsetWidth / 2) + 'px,' + Math.round(e.clientY - lName.offsetHeight - LGAP / 2) + 'px)';
+        var lx = Math.round(e.clientX - label.offsetWidth / 2), ly = Math.round(e.clientY - lName.offsetHeight - LGAP / 2);
+        label.style.transform = 'translate(' + lx + 'px,' + ly + 'px)';
+        tone(card, lx, ly, label.offsetWidth, label.offsetHeight);
       }, { passive: true });
       document.addEventListener('pointerleave', labelOff);
     }
     window.addEventListener('scroll', labelOff, { passive: true });
+
+    // light words over a dark part of the photo, dark words over a light part: the photo is read (small) once, and the
+    // brightness under the words decides; (if it can't be read, a product named black gets light words)
+    var shots = {};
+    function shotOf(img) {
+      var u = img.currentSrc || img.src;
+      if (!u || shots[u]) return shots[u];
+      shots[u] = { ready: false };
+      fetch(u, { mode: 'cors' }).then(function (r) { return r.blob(); }).then(function (b) { return createImageBitmap(b); }).then(function (bm) {
+        var w = 96, h = Math.max(1, Math.round(bm.height * w / bm.width));
+        var cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        var cx = cv.getContext('2d');
+        cx.fillStyle = '#fff';
+        cx.fillRect(0, 0, w, h);
+        cx.drawImage(bm, 0, 0, w, h);
+        shots[u] = { ready: true, w: w, h: h, px: cx.getImageData(0, 0, w, h).data };
+      }).catch(function () { shots[u] = { ready: false, failed: true }; });
+      return shots[u];
+    }
+    function tone(card, x, y, w, h) {
+      var img = card.querySelector('img'), light = false;
+      var sh = img && shotOf(img);
+      if (sh && sh.ready) {
+        var r = img.getBoundingClientRect();
+        var x0 = Math.max(0, Math.floor((x - r.left) / r.width * sh.w)), x1 = Math.min(sh.w - 1, Math.ceil((x + w - r.left) / r.width * sh.w));
+        var y0 = Math.max(0, Math.floor((y - r.top) / r.height * sh.h)), y1 = Math.min(sh.h - 1, Math.ceil((y + h - r.top) / r.height * sh.h));
+        var sum = 0, n = 0;
+        for (var yy = y0; yy <= y1; yy++) for (var xx = x0; xx <= x1; xx++) {
+          var i = (yy * sh.w + xx) * 4;
+          sum += 0.2126 * sh.px[i] + 0.7152 * sh.px[i + 1] + 0.0722 * sh.px[i + 2];
+          n++;
+        }
+        light = n > 0 && sum / n < 140;
+      } else light = /black|dark/i.test(card.getAttribute('href') || '');
+      label.classList.toggle('is-light', light);
+    }
 
     // the product rows
     [].forEach.call(main.querySelectorAll('.home-shop'), function (sec) {
