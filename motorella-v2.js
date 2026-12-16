@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.25/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.26/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.25/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.26/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -75,6 +75,8 @@
     'html.m2 body,html.m2 body *:not(svg):not(path){font-family:' + F + '!important}',
     // (the Site header laid out in Webflow shows how the header looks; on the live site the working one takes its place)
     'html.m2 .site-header{display:none!important}',
+    // (stills that stand in, in the Designer, for what the pages draw live: the looks' figures, the archive's chairs)
+    'html.m2 .look-still,html.m2 .archive-still{display:none!important}',
     'html.m2{--m2-ink:#111;--m2-soft:#6e6e6e;--m2-line:rgba(0,0,0,.12);--m2-title:#5f5a5a}',
     'html.m2:not(.m2-landing),html.m2:not(.m2-landing) body,html.m2 .shop-wrapper,html.m2 .shop-body{background-color:#fff!important}',
     'html.m2 .motorella-material,html.m2 .motorella-material-png{display:none!important}',
@@ -184,6 +186,8 @@
     // (its edges sit about 2.4% of the window in from each side, as Julie Kegels does; the page itself is padded 30px)
     '  width:auto!important;max-width:none!important;margin-left:calc(max(16px,2.36vw) - 30px)!important;margin-right:calc(max(16px,2.36vw) - 30px)!important;padding-top:0!important;grid-auto-rows:auto!important;grid-template-rows:none!important}',
     // (Webflow pins each card to a cell of its old eight-column grid: they flow freely in the new one)
+    // (in Webflow the grid is laid out as a wrapping row of six, so the Designer shows it as here; here it is a grid)
+    'html.m2.mh-shop .product-grid{display:grid!important}',
     'html.m2.mh-shop .product-grid > *{grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;justify-self:stretch!important;align-self:start!important}',
     'html.m2.mh-shop .product-card{position:relative!important;min-width:0!important;width:auto!important;max-width:none!important;height:auto!important;align-items:center}',
     'html.m2.mh-shop .product-card .product-image{width:100%!important;height:auto!important;aspect-ratio:2/3;object-fit:contain!important;max-width:none!important;max-height:none!important;transform:none!important}',
