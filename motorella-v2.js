@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.29/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.30/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.29/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.30/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -2469,7 +2469,7 @@
   // - the hero: a small ENTER tag follows the pointer; a click anywhere on the photo goes to the shop (its own link)
   // - the product rows: drag or swipe sideways (the words at the start of a row slide away with it and come back when
   //   it is swiped back), the arrows step through them, and over a product its name and "Shop now" follow the pointer
-  var LGAP = 26;
+  var LGAP = 0;
   var HOME_CSS = [
     'html.m2-home2,html.m2-home2 body{background:#fff!important;background-image:none!important}',
     '@supports (height:100svh){html.m2-home2 .home-hero,html.m2-home2 .home-campaign{height:100svh}}',
