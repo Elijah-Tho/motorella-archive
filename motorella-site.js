@@ -1,8 +1,8 @@
 /*!
  * MOTORELLA — site script (header, menus, shop, home)
  * One script for every page. In Webflow: Site settings > Custom code > Footer code:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.22/motorella-site.min.js" defer></script>
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.22/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.23/motorella-site.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.23/motorella-v2.min.js" defer></script>
  *   (motorella-v2.js, the white theme, runs after this one and takes over the header, menus, cart and product pages)
  *
  * - A header on every page: logo, the pages, the cart. Clear over the top of a page; once the page scrolls it turns
@@ -2089,6 +2089,8 @@
 
   function home() {
     document.documentElement.classList.add('mh-home');
+    // the home page laid out in Webflow (main.home-main): nothing is built here; the v2 script gives it its motion
+    if (document.querySelector('.home-main')) { document.documentElement.classList.add('mh-built'); return; }
     // panels can also be laid out in Webflow: [data-mtla-home] > [data-panel] with data-image, data-fit, data-theme,
     // data-small, data-title, data-button, data-href
     var custom = document.querySelector('[data-mtla-home]');
