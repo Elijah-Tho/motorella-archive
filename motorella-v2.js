@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.31/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.32/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.31/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.32/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -681,7 +681,11 @@
     window.addEventListener('click', function (e) {
       var t = e.target.closest && e.target.closest('[data-cart-toggle]');
       if (t) { e.preventDefault(); e.stopImmediatePropagation(); open(); return; }
-      if (panel.classList.contains('is-open') && !panel.contains(e.target)) open(false);
+      if (panel.classList.contains('is-open') && !panel.contains(e.target)) {
+        // (on a computer the cart stays open while the menu is opened, used or closed)
+        if (!narrow() && e.target.closest && e.target.closest('.m2h-menu,.m2m')) return;
+        open(false);
+      }
     }, true);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') open(false); });
     document.addEventListener('m2:cart', render);
@@ -919,7 +923,7 @@
 
     menu.addEventListener('click', function (e) { e.stopPropagation(); setMenu(!h.classList.contains('is-menu')); });
     document.addEventListener('click', function (e) {
-      if (h.classList.contains('is-menu') && !m.contains(e.target) && !h.contains(e.target)) setMenu(false);
+      if (h.classList.contains('is-menu') && !m.contains(e.target) && !h.contains(e.target) && !(!narrow() && e.target.closest && e.target.closest('.m2c'))) setMenu(false);
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
     window.addEventListener('scroll', ink, { passive: true });
