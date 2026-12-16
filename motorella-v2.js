@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.23/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.24/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.23/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.24/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -1853,7 +1853,7 @@
   // as the site is published and the page reloaded.
   function nullPhoto(cb) {
     function ok(u) { return u && !/\/placeholder[^\/]*\.(svg|png)/i.test(u); }
-    var im = document.querySelector('img.nullwrk-photo,.nullwrk-photo img');
+    var im = document.querySelector('.m2x .m2n-photo img,img.nullwrk-photo,.nullwrk-photo img');
     var u = im && (im.getAttribute('src') || '');
     if (ok(u)) return cb(im.getAttribute('src'));
     var k = 'm2_nullwrk_photo', c = null;
@@ -1863,12 +1863,40 @@
     fetch(P.about, { credentials: 'same-origin', cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : null; }).then(function (h) {
       if (h === null) throw new Error('about');
       var d = new DOMParser().parseFromString(h, 'text/html');
-      var i2 = d.querySelector('img.nullwrk-photo,.nullwrk-photo img');
+      var i2 = d.querySelector('.m2n-photo img,img.nullwrk-photo,.nullwrk-photo img');
       var s = i2 && i2.getAttribute('src');
       s = ok(s) ? new URL(s, location.href).href : '';
       try { sessionStorage.setItem(k, s); } catch (e) {}
       if (c === null || s !== c) cb(s || NW.photo);
     }).catch(function () { if (c === null) cb(NW.photo); });
+  }
+
+  // the photo spans the words exactly: its top on the top of the capitals of "Team", its foot on the line the
+  // letters of "All rights reserved" stand on, whatever size a phone draws the words at
+  function fitPhoto(tail, tt, fig) {
+    var ps = tt.querySelectorAll('p');
+    if (!ps.length || !fig) return;
+    var firstText = ps[0] && ps[0].firstChild;
+    var mark = ps[ps.length - 1].querySelector('.m2n-base') || el('span', 'm2n-base', ps[ps.length - 1]);
+    function fit() {
+      if (!firstText || !tail.offsetParent) return;
+      var fs = parseFloat(getComputedStyle(tt).fontSize) || 9.5;
+      var rg = document.createRange();
+      rg.selectNodeContents(firstText);
+      var r1 = rg.getBoundingClientRect(), tr = tail.getBoundingClientRect(), mr = mark.getBoundingClientRect();
+      if (!r1.height || !tr.height) return;
+      // (the text's box runs from the top of its tallest letters; capitals stand 0.19em lower in Arial)
+      var top = r1.top + 0.19 * fs - tr.top, base = mr.bottom - tr.top, h = base - top;
+      if (h < 30) return;
+      fig.style.marginTop = top.toFixed(2) + 'px';
+      fig.style.height = h.toFixed(2) + 'px';
+      fig.style.width = (h * 0.8).toFixed(2) + 'px';
+    }
+    if ('ResizeObserver' in window) new ResizeObserver(fit).observe(tt);
+    window.addEventListener('resize', fit);
+    window.addEventListener('load', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    setTimeout(fit, 0);
   }
 
   // the Nullwrk credits, laid out like a studio's colophon: the words, the passport photo beside their last lines
@@ -1906,30 +1934,7 @@
     im.loading = 'lazy';
     im.onload = function () { im.classList.add('is-in'); };
     nullPhoto(function (u) { im.src = u; });
-    // the photo spans the words exactly: its top on the top of the capitals of "Team", its foot on the line the
-    // letters of "All rights reserved" stand on, whatever size a phone draws the words at
-    var ps = tt.querySelectorAll('p');
-    var firstText = ps[0] && ps[0].firstChild;
-    var mark = el('span', 'm2n-base', ps[ps.length - 1]);
-    function fit() {
-      if (!firstText || !tail.offsetParent) return;
-      var fs = parseFloat(getComputedStyle(tt).fontSize) || 9.5;
-      var rg = document.createRange();
-      rg.selectNodeContents(firstText);
-      var r1 = rg.getBoundingClientRect(), tr = tail.getBoundingClientRect(), mr = mark.getBoundingClientRect();
-      if (!r1.height || !tr.height) return;
-      // (the text's box runs from the top of its tallest letters; capitals stand 0.19em lower in Arial)
-      var top = r1.top + 0.19 * fs - tr.top, base = mr.bottom - tr.top, h = base - top;
-      if (h < 30) return;
-      fig.style.marginTop = top.toFixed(2) + 'px';
-      fig.style.height = h.toFixed(2) + 'px';
-      fig.style.width = (h * 0.8).toFixed(2) + 'px';
-    }
-    if ('ResizeObserver' in window) new ResizeObserver(fit).observe(tt);
-    window.addEventListener('resize', fit);
-    window.addEventListener('load', fit);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-    setTimeout(fit, 0);
+    fitPhoto(tail, tt, fig);
     return box;
   }
 
@@ -1978,6 +1983,8 @@
   function siteEnd(tall, noLinks) {
     var de = document.documentElement;
     de.classList.add('m2-xend');
+    var wf = document.querySelector('.m2x');
+    if (wf) { endWf(wf, tall); return; }
     var x = el('div', 'm2x' + (tall ? ' m2x-tall' : ''));
     var row = el('footer', 'mtla-footer mtla-footer--shop m2x-row', x);
     row.appendChild(document.createTextNode('© ' + new Date().getFullYear() + ', '));
@@ -1993,9 +2000,46 @@
     if (tall && path === P.looks) de.classList.add('m2-tall-looks');
   }
 
+  // the footer laid out in Webflow (the Site footer component, on each page): its words, links and photo are kept as
+  // they are; this only gives it what the built one has (the row's lettering and place, the year, the page it is on
+  // underlined, Contact opening the information window, the photo fitted to the words)
+  function endWf(x, tall) {
+    var de = document.documentElement;
+    var yr = String(new Date().getFullYear());
+    var row = x.querySelector('.m2x-row');
+    if (row) row.classList.add('mtla-footer', 'mtla-footer--shop');
+    [].forEach.call(x.querySelectorAll('.m2x-row,.m2n-text p'), function (p) {
+      [].forEach.call(p.childNodes, function (n) { if (n.nodeType === 3 && /\u00a9\s*20\d\d/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace(/(\u00a9\s*)20\d\d/, '$1' + yr); });
+    });
+    [].forEach.call(x.querySelectorAll('.m2f-links a'), function (a) {
+      var inf = a.getAttribute('data-info') || ((a.getAttribute('href') || '').match(/^#(shipping|contact|socials)$/) || [])[1];
+      if (inf) {
+        a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); info.open(inf); });
+        return;
+      }
+      if (samePath(a.href)) a.classList.add('is-here');
+    });
+    var fig = x.querySelector('.m2n-photo'), im = fig && fig.querySelector('img');
+    if (im) {
+      var shown = function () { im.classList.add('is-in'); };
+      if (im.complete && im.naturalWidth) shown(); else im.addEventListener('load', shown);
+      im.addEventListener('error', function () { nullPhoto(function (u) { if (u && u !== im.src) im.src = u; }); });
+    }
+    var tail = x.querySelector('.m2n-tail'), tt = x.querySelector('.m2n-tail-text');
+    if (tail && tt && fig) fitPhoto(tail, tt, fig);
+    if (tall) {
+      x.classList.add('m2x-tall');
+      if (x.parentNode !== document.body) document.body.appendChild(x);
+      de.classList.add('m2-tall');
+      if (path === P.looks) de.classList.add('m2-tall-looks');
+    }
+  }
+
   // a policy page or About
   function docPage(d) {
     document.documentElement.classList.add('m2-doc');
+    // the page's text laid out in Webflow (main.m2d with its own title and paragraphs): kept as it is
+    if (document.querySelector('main.m2d')) { siteEnd(false, true); return; }
     var main = el('main', 'm2d' + (d.about ? ' m2d-about' : ''));
     el('h1', 'm2d-title', main, d.title);
     var src = document.querySelector('.page-text');
