@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.26/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.27/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.26/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.27/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -2144,10 +2144,10 @@
     '.m2h-prev.is-on{opacity:1;pointer-events:auto}',
     '@media (max-width:767px){.m2h-prev{display:none}}',
     // the name over a product, following the pointer
-    '.m2h-label{position:fixed;left:0;top:0;z-index:1200;pointer-events:none;text-align:center;white-space:nowrap;opacity:0;transition:opacity .18s ease;font-family:' + F + '}',
+    '.m2h-label{position:fixed;left:0;top:0;z-index:1200;pointer-events:none;text-align:center;white-space:nowrap;opacity:0;transition:opacity .18s ease;mix-blend-mode:difference;font-family:' + F + '}',
     '.m2h-label.is-on{opacity:1}',
-    '.m2h-label b{display:block;font:700 12px/15px ' + F + ';color:#1d1d1f}',
-    '.m2h-label span{display:block;font:400 12px/15px ' + F + ';color:#55555a}'
+    '.m2h-label b{display:block;font:700 12px/15px ' + F + ';color:#fff}',
+    '.m2h-label span{display:block;font:400 12px/15px ' + F + ';color:#aaaaa5}'
   ].join('');
 
   function homePage(main) {
