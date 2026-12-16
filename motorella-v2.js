@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.24/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.25/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.24/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.25/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -73,6 +73,8 @@
   var CSS = [
     // Arial everywhere (Webflow's styles and the page embeds included)
     'html.m2 body,html.m2 body *:not(svg):not(path){font-family:' + F + '!important}',
+    // (the Site header laid out in Webflow shows how the header looks; on the live site the working one takes its place)
+    'html.m2 .site-header{display:none!important}',
     'html.m2{--m2-ink:#111;--m2-soft:#6e6e6e;--m2-line:rgba(0,0,0,.12);--m2-title:#5f5a5a}',
     'html.m2:not(.m2-landing),html.m2:not(.m2-landing) body,html.m2 .shop-wrapper,html.m2 .shop-body{background-color:#fff!important}',
     'html.m2 .motorella-material,html.m2 .motorella-material-png{display:none!important}',
@@ -840,7 +842,32 @@
       { label: 'Socials', info: 'socials' }
     ]
   ];
+  // the menu's links as laid out in Webflow (the Site header component's "Menu links": one column after another; a
+  // link to #shipping, #contact or #socials opens the information window; .site-menu-soon is a name not yet linked;
+  // .site-menu-gap is a line's space)
+  function menuFromWebflow() {
+    var cols = document.querySelectorAll('.site-header .site-menu-col');
+    if (!cols.length) return;
+    var list = [].map.call(cols, function (c) {
+      return [].map.call(c.children, function (n) {
+        if (n.classList.contains('site-menu-gap')) return { gap: true };
+        var label = norm(n.textContent);
+        if (!label) return null;
+        if (n.classList.contains('site-menu-soon')) return { label: label, soon: true };
+        var href = n.getAttribute('href') || '#';
+        var inf = (href.match(/^#(shipping|contact|socials)$/) || [])[1];
+        if (inf) return { label: label, info: inf };
+        var it = { label: label, href: href };
+        var bare = href.replace(/[?#].*$/, '').replace(/\/+$/, '');
+        var tm = href.match(/[?&]type=([^&#]+)/);
+        if (bare === P.shop) { if (tm) it.type = tm[1]; else if (!/[?&]product=/.test(href)) it.kind = 'all'; }
+        return it;
+      }).filter(Boolean);
+    }).filter(function (c) { return c.length; });
+    if (list.length) NAV = list;
+  }
   function header() {
+    menuFromWebflow();
     var h = (H.root = el('div', 'm2h'));
     var menu = (H.menu = btn('m2h-menu', h));
     el('span', '', menu, 'Menu');
@@ -2088,52 +2115,35 @@
   }
 
   // ------------------------------------------------------------------------------------------------ the home page
-  // The page itself is laid out in Webflow (main.home-main): the hero photo, the chair film, the products, the mess and
-  // the grid are all ordinary Webflow elements and classes, so the Designer shows it as it is. This only adds the motion:
+  // The page itself is laid out in Webflow (main.home-main): the hero photo, the campaign photo with its credits, the
+  // product rows and the full-width photos are all ordinary Webflow elements and classes, so the Designer shows it as
+  // it is. This only adds the motion:
   // - the hero: a small ENTER tag follows the pointer; a click anywhere on the photo goes to the shop (its own link)
-  // - the film: a blurred spill of itself around it, plays only while on screen, a click goes to the shop
-  // - the products: drag or swipe sideways, the arrows step through them, the name and "Shop now" come up on hover
-  // - the mess: the squares drift and fizzle; the box (CONTROL) opens its lid, takes them all in, closes, and a smiley
-  //   comes up where they were (a second click lets them out again)
-  // - the grid: the blank cells dim to grey and back now and then; the film in it plays while on screen
+  // - the product rows: drag or swipe sideways (the words at the start of a row slide away with it and come back when
+  //   it is swiped back), the arrows step through them, and over a product its name and "Shop now" follow the pointer
   var HOME_CSS = [
     'html.m2-home2,html.m2-home2 body{background:#fff!important;background-image:none!important}',
-    '@supports (height:100svh){html.m2-home2 .home-hero,html.m2-home2 .home-film{height:100svh}}',
+    '@supports (height:100svh){html.m2-home2 .home-hero,html.m2-home2 .home-campaign{height:100svh}}',
     'html.m2-home2 .home-hero{-webkit-tap-highlight-color:transparent}',
-    // the film: smaller than the screen, over a blurred copy of itself
-    'html.m2-home2 .home-film-frame{z-index:1}',
-    '@media (min-width:768px){html.m2-home2 .home-film-frame{width:min(76vw,calc(74vh * 16 / 9));height:auto;aspect-ratio:16/9}}',
-    '.m2h-amb{position:absolute;left:-8%;top:-8%;width:116%;height:116%;filter:blur(38px) saturate(1.05);opacity:.95;pointer-events:none;transition:filter .55s ease}',
-    '.home-film.is-hov .m2h-amb{filter:blur(38px) saturate(1.05) brightness(.82)}',
-    '.home-film-frame video{transition:filter .55s ease,transform .9s cubic-bezier(.2,.75,.15,1)}',
-    '.home-film.is-hov .home-film-frame video{filter:brightness(.6) blur(5px);transform:scale(1.035)}',
-    '.m2h-cover{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;text-decoration:none!important;-webkit-tap-highlight-color:transparent}',
-    '.m2h-cover span{font:700 11px/1 ' + F + ';letter-spacing:.24em;text-transform:uppercase;color:#fff;opacity:0;transform:translateY(4px);transition:opacity .4s ease,transform .5s ease}',
-    '.home-film.is-hov .m2h-cover span{opacity:1;transform:none}',
     // the products
-    'html.m2-home2 .home-shop-row{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}',
+    'html.m2-home2 .home-shop-row{overflow-x:auto!important;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}',
     'html.m2-home2 .home-shop-row::-webkit-scrollbar{display:none}',
+    'html.m2-home2 .home-shop-row > *{scroll-snap-align:start}',
     'html.m2-home2 .home-card img{-webkit-user-drag:none;user-select:none}',
     '@media (hover:hover) and (pointer:fine){html.m2-home2 .home-shop-row{cursor:grab}',
-    '  html.m2-home2 .home-card:hover .home-card-info{opacity:1}}',
+    // (with a mouse the name follows the pointer instead of sitting on the product)
+    '  html.m2-home2 .home-card-info{display:none!important}}',
     'html.m2-home2 .home-shop-row.is-drag{cursor:grabbing;scroll-snap-type:none!important}',
     'html.m2-home2 .home-shop-row.is-drag .home-card{pointer-events:none}',
-    '.home-shop-next,.m2h-prev{user-select:none;-webkit-user-select:none;transition:opacity .25s ease}',
-    '.m2h-prev{position:absolute;top:50%;font:400 18px/18px ' + F + ';color:#1d1d1f;cursor:pointer;opacity:0;pointer-events:none;z-index:2}',
+    '.home-shop-next,.m2h-prev{user-select:none;-webkit-user-select:none;transition:opacity .25s ease;z-index:2}',
+    '.m2h-prev{position:absolute;left:18px;top:50%;font:400 18px/18px ' + F + ';color:#1d1d1f;cursor:pointer;opacity:0;pointer-events:none}',
     '.m2h-prev.is-on{opacity:1;pointer-events:auto}',
     '@media (max-width:767px){.m2h-prev{display:none}}',
-    // the mess
-    'html.m2-home2 .home-mess-box{touch-action:manipulation;-webkit-tap-highlight-color:transparent}',
-    'html.m2-home2 .home-mess-box::after{content:"";position:absolute;left:-14px;right:-14px;top:-18px;bottom:-14px}',
-    'html.m2-home2 .home-mess-lid{transition:transform .42s cubic-bezier(.3,.7,.2,1)}',
-    'html.m2-home2 .home-mess.is-open .home-mess-lid{transform:rotate(-122deg)}',
-    'html.m2-home2 .home-mess-done{transition:opacity .35s ease}',
-    'html.m2-home2 .home-mess.is-done .home-mess-done{opacity:1}',
-    'html.m2-home2 .home-smile-svg rect{transform-box:fill-box;transform-origin:50% 50%;transform:scale(0);transition:transform .26s cubic-bezier(.3,1.7,.5,1)}',
-    'html.m2-home2 .home-mess.is-done .home-smile-svg rect{transform:none}',
-    'html.m2-home2 .home-mess-done-text{opacity:0;transform:translateX(-4px);transition:opacity .45s ease,transform .45s ease}',
-    'html.m2-home2 .home-mess.is-done .home-mess-done-text{opacity:1;transform:none;transition-delay:.55s}',
-    'html.m2-home2 .home-dots{overflow:visible}'
+    // the name over a product, following the pointer
+    '.m2h-label{position:fixed;left:0;top:0;z-index:1200;pointer-events:none;text-align:center;white-space:nowrap;opacity:0;transition:opacity .18s ease;font-family:' + F + '}',
+    '.m2h-label.is-on{opacity:1}',
+    '.m2h-label b{display:block;font:700 12px/15px ' + F + ';color:#1d1d1f}',
+    '.m2h-label span{display:block;font:400 12px/15px ' + F + ';color:#55555a}'
   ].join('');
 
   function homePage(main) {
@@ -2143,118 +2153,68 @@
     st.textContent = HOME_CSS;
     document.head.appendChild(st);
     var fine = window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches;
-    [].forEach.call(main.children, function (s) { if (!s.hasAttribute('data-mh-theme')) s.setAttribute('data-mh-theme', 'light'); });
+    [].forEach.call(main.querySelectorAll('section'), function (s) { if (!s.hasAttribute('data-mh-theme')) s.setAttribute('data-mh-theme', 'light'); });
 
-    // one small tag that follows the pointer (ENTER over the hero, CONTROL over the box), as the SOLD OUT one does
-    var tip = el('div', 'mh-tip m2h-tip', document.body);
+    // the hero: a small tag that follows the pointer, as the SOLD OUT one does
+    var tip = el('div', 'mh-tip m2h-tip', document.body, 'ENTER');
     tip.setAttribute('aria-hidden', 'true');
-    function tipAt(e) { tip.style.transform = 'translate(' + (e.clientX + 14) + 'px,' + (e.clientY + 14) + 'px)'; }
-    var owner = null;
-    function tagged(node, text) {
-      if (!node || !fine) return;
-      // (on a move too, not only on entering: the pointer may already be over it when the page opens)
+    var hero = main.querySelector('.home-hero');
+    if (hero && fine) {
       var show = function (e) {
         if (e.pointerType !== 'mouse') return;
-        if (owner !== node || !tip.classList.contains('is-on')) { owner = node; tip.textContent = text; tip.classList.add('is-on'); }
-        tipAt(e);
+        tip.style.transform = 'translate(' + (e.clientX + 14) + 'px,' + (e.clientY + 14) + 'px)';
+        tip.classList.add('is-on');
       };
-      node.addEventListener('pointerenter', show);
-      node.addEventListener('pointermove', show);
-      node.addEventListener('pointerleave', function () { if (owner === node) { owner = null; tip.classList.remove('is-on'); } });
-    }
-    window.addEventListener('scroll', function () { owner = null; tip.classList.remove('is-on'); }, { passive: true });
-
-    // only while on screen
-    function seen(node, on, off, margin) {
-      if (!node) return;
-      if (!('IntersectionObserver' in window)) { on(); return; }
-      new IntersectionObserver(function (es) {
-        es.forEach(function (x) { if (x.isIntersecting) on(); else if (off) off(); });
-      }, { rootMargin: margin || '0px' }).observe(node);
-    }
-    // a film in an embed: its address is in data-src (so it loads only when near) or src
-    function film(v, box) {
-      if (!v) return;
-      v.muted = true; v.loop = true; v.playsInline = true;
-      v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-      v.removeAttribute('autoplay');
-      var near = false;
-      seen(box, function () {
-        if (!near && v.getAttribute('data-src') && !v.getAttribute('src')) { v.src = v.getAttribute('data-src'); v.preload = 'auto'; }
-        near = true;
-      }, null, '600px');
-      seen(box, function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); }, function () { v.pause(); });
+      hero.addEventListener('pointerenter', show);
+      hero.addEventListener('pointermove', show);
+      hero.addEventListener('pointerleave', function () { tip.classList.remove('is-on'); });
     }
 
-    // 1 · the hero
-    var hero = main.querySelector('.home-hero');
-    tagged(hero, 'ENTER');
-
-    // 2 · the chair film
-    var fs = main.querySelector('.home-film');
-    if (fs) {
-      var fr = fs.querySelector('.home-film-frame');
-      var fv = fs.querySelector('video');
-      film(fv, fs);
-      if (fv) {
-        var amb = el('canvas', 'm2h-amb');
-        fs.insertBefore(amb, fs.firstChild);
-        amb.width = 64; amb.height = 36;
-        var cx = amb.getContext('2d');
-        var paint = function (src) { try { cx.drawImage(src, 0, 0, 64, 36); } catch (err) {} };
-        if (fv.poster) { var pi = new Image(); pi.crossOrigin = 'anonymous'; pi.onload = function () { if (fv.readyState < 2) paint(pi); }; pi.src = fv.poster; }
-        var frame = function () { if (fv.readyState >= 2) paint(fv); };
-        fv.addEventListener('loadeddata', frame);
-        if (fv.requestVideoFrameCallback) { var each = function () { frame(); fv.requestVideoFrameCallback(each); }; fv.requestVideoFrameCallback(each); }
-        else (function tick() { if (!fv.paused) frame(); requestAnimationFrame(tick); })();
-      }
-      if (fr) {
-        var cov = el('a', 'm2h-cover', fr);
-        cov.href = hero && hero.getAttribute('href') || P.shop;
-        cov.setAttribute('aria-label', 'View now (shop)');
-        el('span', '', cov, 'View now');
-        var hov = function (on) { fs.classList.toggle('is-hov', on); };
-        if (fine) { fr.addEventListener('mouseenter', function () { hov(true); }); fr.addEventListener('mouseleave', function () { hov(false); }); }
-        // on a touch screen the first tap shows the words, the second follows the link
-        cov.addEventListener('click', function (e) { if (fine || fs.classList.contains('is-hov')) return; e.preventDefault(); hov(true); });
-        document.addEventListener('click', function (e) { if (!fine && fs.classList.contains('is-hov') && !fr.contains(e.target)) hov(false); }, true);
-      }
+    // over a product: its name and "Shop now" (the card's own words, as set in Webflow) follow the pointer
+    var label = el('div', 'm2h-label', document.body);
+    label.setAttribute('aria-hidden', 'true');
+    var lName = el('b', '', label), lShop = el('span', '', label);
+    var lOn = null;
+    function labelOff() { lOn = null; label.classList.remove('is-on'); }
+    if (fine) {
+      document.addEventListener('pointermove', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        var card = e.target && e.target.closest && e.target.closest('.home-card');
+        var row = card && card.closest('.home-shop-row');
+        if (!card || (row && row.classList.contains('is-drag'))) { if (lOn) labelOff(); return; }
+        if (lOn !== card) {
+          lOn = card;
+          var n = card.querySelector('.home-card-name'), s = card.querySelector('.home-card-shop');
+          lName.textContent = n ? norm(n.textContent) : norm(card.getAttribute('aria-label') || '');
+          lShop.textContent = s ? norm(s.textContent) : 'Shop now';
+          lShop.style.display = lShop.textContent ? '' : 'none';
+          label.classList.add('is-on');
+        }
+        label.style.transform = 'translate(' + Math.round(e.clientX - label.offsetWidth / 2) + 'px,' + Math.round(e.clientY + 18) + 'px)';
+      }, { passive: true });
+      document.addEventListener('pointerleave', labelOff);
     }
+    window.addEventListener('scroll', function () { tip.classList.remove('is-on'); labelOff(); }, { passive: true });
 
-    // 3 · the products
-    var row = main.querySelector('.home-shop-row');
-    if (row) homeRow(row, main.querySelector('.home-shop'));
-
-    // 4 · the mess
-    var mess = main.querySelector('.home-mess');
-    if (mess) homeMess(mess, tagged, seen);
-
-    // 5 · the grid
-    var grid = main.querySelector('.home-grid');
-    if (grid) {
-      film(grid.querySelector('video'), grid);
-      var cells = [].slice.call(grid.querySelectorAll('.hg-c'));
-      var timer = 0;
-      var stepDim = function () {
-        var dim = cells.filter(function (c) { return c.classList.contains('is-dim'); });
-        var off = cells.filter(function (c) { return !c.classList.contains('is-dim'); });
-        if (dim.length > 2 || (dim.length && Math.random() < 0.45)) dim[Math.floor(Math.random() * dim.length)].classList.remove('is-dim');
-        if (off.length && (dim.length < 1 || Math.random() < 0.6)) off[Math.floor(Math.random() * off.length)].classList.add('is-dim');
-      };
-      if (cells.length && !reduce) seen(grid, function () { if (!timer) timer = setInterval(stepDim, 1100); }, function () { clearInterval(timer); timer = 0; });
-    }
+    // the product rows
+    [].forEach.call(main.querySelectorAll('.home-shop'), function (sec) {
+      var row = sec.querySelector('.home-shop-row');
+      if (row) homeRow(row, sec, labelOff);
+    });
   }
 
-  // the product row: drag with a mouse (a swipe or a trackpad already scrolls it), the arrows step two cards at a time
-  function homeRow(row, sec) {
-    var next = sec && sec.querySelector('.home-shop-next');
-    var prev = el('div', 'm2h-prev', sec || row.parentNode, '‹');
+  // a product row: drag with a mouse (a swipe or a trackpad already scrolls it), the arrows step two cards at a time;
+  // a drag settles on the nearest card (or back on the words at the start)
+  function homeRow(row, sec, quiet) {
+    var next = sec.querySelector('.home-shop-next');
+    var prev = el('div', 'm2h-prev', sec, '‹');
     prev.setAttribute('role', 'button');
     prev.setAttribute('aria-label', 'Previous');
     if (next) { next.setAttribute('role', 'button'); next.setAttribute('aria-label', 'Next'); }
     function cardW() { var c = row.querySelector('.home-card'); return c ? c.getBoundingClientRect().width : 240; }
     function max() { return row.scrollWidth - row.clientWidth; }
-    function place() { prev.style.left = (row.offsetLeft + 10) + 'px'; prev.classList.toggle('is-on', row.scrollLeft > 4); }
+    function place() { prev.classList.toggle('is-on', row.scrollLeft > 4); }
+    function stops() { return [].map.call(row.children, function (c) { return c.offsetLeft - row.firstElementChild.offsetLeft; }); }
     function go(d) {
       var to = row.scrollLeft + d * cardW() * 2;
       if (d > 0 && row.scrollLeft >= max() - 4) to = 0;
@@ -2262,8 +2222,9 @@
     }
     if (next) next.addEventListener('click', function () { go(1); });
     prev.addEventListener('click', function () { go(-1); });
-    row.addEventListener('scroll', place, { passive: true });
+    row.addEventListener('scroll', function () { place(); quiet(); }, { passive: true });
     window.addEventListener('resize', place);
+    row.scrollLeft = 0;
     place();
     var down = null, moved = false;
     row.addEventListener('pointerdown', function (e) {
@@ -2274,7 +2235,7 @@
     window.addEventListener('pointermove', function (e) {
       if (!down) return;
       var dx = e.clientX - down.x;
-      if (!moved && Math.abs(dx) > 6) { moved = true; row.classList.add('is-drag'); }
+      if (!moved && Math.abs(dx) > 6) { moved = true; row.classList.add('is-drag'); quiet(); }
       if (moved) row.scrollLeft = down.s - dx;
     });
     window.addEventListener('pointerup', function () {
@@ -2282,200 +2243,12 @@
       down = null;
       if (!moved) return;
       row.classList.remove('is-drag');
-      // settle on the nearest card
-      var w = cardW(), n = Math.round(row.scrollLeft / w);
-      row.scrollTo({ left: Math.max(0, Math.min(max(), n * w)), behavior: reduce ? 'auto' : 'smooth' });
+      var at = row.scrollLeft, best = 0;
+      stops().forEach(function (x) { if (Math.abs(x - at) < Math.abs(best - at)) best = x; });
+      row.scrollTo({ left: Math.max(0, Math.min(max(), best)), behavior: reduce ? 'auto' : 'smooth' });
     });
     row.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
     row.addEventListener('dragstart', function (e) { e.preventDefault(); });
-  }
-
-  // the mess: every square of the drawing (the embed's svg) drifts about its place, fizzles now and then, and shies
-  // away from the pointer. The box takes them in: the lid swings open, they are pulled in one after another, nearest
-  // first, and land in tidy rows at the bottom; the lid shuts and the smiley comes up where they were.
-  function homeMess(sec, tagged, seen) {
-    var svg = sec.querySelector('svg.home-dots') || sec.querySelector('.home-mess-field svg');
-    var box = sec.querySelector('.home-mess-box');
-    if (!svg || !box) return;
-    var rects = [].slice.call(svg.querySelectorAll('rect'));
-    if (!rects.length) return;
-    var W = 0, H = 0;
-    function num(v, size) { v = String(v || '0'); return /%$/.test(v) ? parseFloat(v) / 100 * size : parseFloat(v) || 0; }
-    var dots = rects.map(function (r, i) {
-      return {
-        el: r, px: r.getAttribute('x'), py: r.getAttribute('y'),
-        w: parseFloat(r.getAttribute('width')) || 4, h: parseFloat(r.getAttribute('height')) || 4,
-        x: 0, y: 0, hx: 0, hy: 0, vx: 0, vy: 0, a: 1, ph: Math.random() * 6.283, sp: 0.6 + Math.random() * 0.8,
-        f: 0, fly: null, sx: 0, sy: 0, i: i
-      };
-    });
-    function measure() {
-      W = svg.clientWidth || svg.getBoundingClientRect().width;
-      H = svg.clientHeight || svg.getBoundingClientRect().height;
-      dots.forEach(function (d) { d.hx = num(d.px, W); d.hy = num(d.py, H); });
-    }
-    measure();
-    dots.forEach(function (d) { d.x = d.hx; d.y = d.hy; });
-    var mouse = { x: -1e4, y: -1e4 };
-    sec.addEventListener('pointermove', function (e) {
-      var r = svg.getBoundingClientRect();
-      mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
-    });
-    sec.addEventListener('pointerleave', function () { mouse.x = mouse.y = -1e4; });
-
-    var state = 'mess';   // mess · in · tidy · out
-    var smile = [].slice.call(sec.querySelectorAll('.home-smile-svg rect'));
-    smile.forEach(function (r, i) { r.style.transitionDelay = (i * 18) + 'ms'; });
-    function boxAt() {
-      var b = box.getBoundingClientRect(), s = svg.getBoundingClientRect();
-      return { x: b.left - s.left, y: b.top - s.top, w: b.width, h: b.height };
-    }
-    function ease3(t) { return t * t * t; }
-    function out3(t) { return 1 - Math.pow(1 - t, 3); }
-    function curve(f, t) {   // a quadratic curve from (f.x0,f.y0) by (f.cx,f.cy) to (f.x1,f.y1)
-      var u = 1 - t;
-      return { x: u * u * f.x0 + 2 * u * t * f.cx + t * t * f.x1, y: u * u * f.y0 + 2 * u * t * f.cy + t * t * f.y1 };
-    }
-    function slots(b) {   // tidy rows at the bottom of the box, 4px squares a pixel apart
-      var inset = 4, step = 5, cols = Math.max(1, Math.floor((b.w - inset * 2 + 1) / step));
-      return dots.map(function (d, k) {
-        var c = k % cols, r = Math.floor(k / cols);
-        return { x: b.x + inset + c * step, y: b.y + b.h - inset - 4 - r * step };
-      });
-    }
-    function take() {
-      if (state !== 'mess') return;
-      state = 'in';
-      sec.classList.add('is-open');
-      var b = boxAt(), mouth = { x: b.x + b.w / 2, y: b.y };
-      var places = slots(b);
-      var order = dots.slice().sort(function (p, q) {
-        return Math.hypot(p.x - mouth.x, p.y - mouth.y) - Math.hypot(q.x - mouth.x, q.y - mouth.y);
-      });
-      var now = performance.now(), gap = reduce ? 2 : Math.min(9, 900 / dots.length);
-      order.forEach(function (d, k) {
-        d.fly = {
-          t0: now + 260 + k * gap, dur: reduce ? 200 : 520 + Math.random() * 260,
-          x1: b.x + b.w * (0.25 + 0.5 * Math.random()), y1: b.y - 2,
-          w0: d.w, h0: d.h, drop: places[k], phase: -1
-        };
-      });
-      var last = now + 260 + order.length * gap + 780 + 220;
-      setTimeout(function () {
-        sec.classList.remove('is-open');
-        state = 'tidy';
-        setTimeout(function () { if (state === 'tidy') sec.classList.add('is-done'); }, 360);
-      }, last - now + 60);
-    }
-    function release() {
-      if (state !== 'tidy') return;
-      state = 'out';
-      sec.classList.remove('is-done');
-      setTimeout(function () {
-        sec.classList.add('is-open');
-        var b = boxAt(), now = performance.now() + 240;
-        dots.forEach(function (d, k) {
-          var mx = b.x + b.w * (0.3 + 0.4 * Math.random()), my = b.y - 6;
-          d.x = mx; d.y = my;
-          d.fly = {
-            t0: now + k * (reduce ? 1 : 5), dur: reduce ? 200 : 700 + Math.random() * 500, out: true,
-            x0: d.sx, y0: d.sy, x1: d.hx, y1: d.hy,
-            cx: (mx + d.hx) / 2 + (Math.random() - 0.5) * 120, cy: Math.min(my, d.hy) - 60 - Math.random() * 80,
-            w0: 4, h0: 4, phase: 0, mx: mx, my: my
-          };
-        });
-        setTimeout(function () { sec.classList.remove('is-open'); state = 'mess'; }, 240 + dots.length * 5 + 1300);
-      }, 380);
-    }
-    box.setAttribute('role', 'button');
-    box.setAttribute('tabindex', '0');
-    box.setAttribute('aria-label', 'Put the mess away');
-    box.addEventListener('click', function () { if (state === 'mess') take(); else if (state === 'tidy') release(); });
-    box.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); box.click(); } });
-    tagged(box, 'CONTROL');
-
-    // the drawing
-    var on = false, raf = 0, prev = 0;
-    function set(d, x, y, w, h, a) {
-      d.el.setAttribute('x', x.toFixed(1));
-      d.el.setAttribute('y', y.toFixed(1));
-      if (w != null) { d.el.setAttribute('width', w.toFixed(1)); d.el.setAttribute('height', h.toFixed(1)); }
-      d.el.style.opacity = a == null ? '' : a;
-    }
-    function frame(t) {
-      raf = on ? requestAnimationFrame(frame) : 0;
-      var dt = Math.min(0.05, prev ? (t - prev) / 1000 : 0.016);
-      prev = t;
-      dots.forEach(function (d) {
-        var f = d.fly;
-        if (f && f.out && t < f.t0) { set(d, f.mx - 2, f.my, 0, 0, 0); return; }   // still in the box, waiting its turn
-        if (f && (f.out || t >= f.t0)) {
-          {
-            if (!f.out && f.phase === -1) {
-              // its turn: pulled in from wherever it has drifted to, along a swing (bent sideways to the path, as if
-              // caught in a draught)
-              var dx = f.x1 - d.x, dy = f.y1 - d.y, sd = d.i % 2 ? 1 : -1;
-              f.x0 = d.x + d.w / 2; f.y0 = d.y + d.h / 2;
-              f.cx = f.x0 + dx * 0.45 - dy * 0.35 * sd; f.cy = f.y0 + dy * 0.45 + dx * 0.25 * sd - 40;
-              f.phase = 0; f.t0 = t;
-            }
-            var k = Math.min(1, (t - f.t0) / f.dur);
-            if (!f.out) {
-              if (f.phase === 0) {
-                var p = curve(f, ease3(k));
-                var s = 1 - 0.55 * ease3(k);
-                set(d, p.x - f.w0 * s / 2, p.y - f.h0 * s / 2, Math.max(4, f.w0 * s), Math.max(4, f.h0 * s), null);
-                if (k >= 1) { f.phase = 1; f.t0 = t; f.dur = 220; f.x0 = f.x1 - 2; f.y0 = f.y1 - 2; }
-                return;
-              }
-              // dropping to its place in the rows
-              var q = out3(k);
-              d.sx = f.x0 + (f.drop.x - f.x0) * q; d.sy = f.y0 + (f.drop.y - f.y0) * q;
-              set(d, d.sx, d.sy, 4, 4, null);
-              if (k >= 1) { d.fly = null; d.tidy = true; }
-              return;
-            }
-            // out again: up through the mouth and back to its place
-            var o = curve({ x0: f.mx, y0: f.my, cx: f.cx, cy: f.cy, x1: f.x1, y1: f.y1 }, out3(k));
-            var g = 4 + (d.w - 4) * k, gh = 4 + (d.h - 4) * k;
-            set(d, o.x, o.y, g, gh, null);
-            if (k >= 1) { d.fly = null; d.tidy = false; d.x = f.x1; d.y = f.y1; d.vx = d.vy = 0; set(d, d.x, d.y, d.w, d.h, null); }
-            return;
-          }
-        }
-        if (d.tidy) return;
-        if (reduce) { set(d, d.hx, d.hy, null, null, null); return; }
-        // drifting: a slow wander about its place, a spring back toward it, and a push away from the pointer
-        d.ph += dt * d.sp;
-        var ax = Math.cos(d.ph * 1.3 + d.i) * 14 + (d.hx - d.x) * 0.9;
-        var ay = Math.sin(d.ph + d.i * 0.7) * 14 + (d.hy - d.y) * 0.9;
-        var mx = d.x - mouse.x, my = d.y - mouse.y, md = mx * mx + my * my;
-        if (md < 5200) { var m = Math.sqrt(md) || 1, push = (72 - m) * 26; ax += mx / m * push; ay += my / m * push; }
-        d.vx = (d.vx + ax * dt) * Math.pow(0.18, dt);
-        d.vy = (d.vy + ay * dt) * Math.pow(0.18, dt);
-        d.x += d.vx * dt; d.y += d.vy * dt;
-        // fizzle: now and then one blinks, or jumps a pixel
-        if (d.f > 0) d.f -= dt;
-        else if (Math.random() < dt * 0.09) d.f = 0.08 + Math.random() * 0.22;
-        var jit = d.f > 0 && d.f < 0.06 ? (Math.random() < 0.5 ? -1 : 1) : 0;
-        set(d, d.x + jit, d.y, null, null, d.f > 0.06 ? 0.15 + Math.random() * 0.3 : null);
-      });
-    }
-    seen(sec, function () { if (!on) { on = true; prev = 0; raf = requestAnimationFrame(frame); } }, function () { on = false; });
-    var rt = 0;
-    window.addEventListener('resize', function () {
-      clearTimeout(rt);
-      rt = setTimeout(function () {
-        measure();
-        if (state === 'tidy') {
-          var pl = slots(boxAt());
-          var order = dots.filter(function (d) { return d.tidy; });
-          order.forEach(function (d, k) { d.sx = pl[k].x; d.sy = pl[k].y; set(d, d.sx, d.sy, 4, 4, null); });
-        }
-      }, 150);
-    });
-    // the tag that follows the pointer is the page's one tip; its words are put back each time it shows
-    var tip = document.querySelector('.m2h-tip') || {};
   }
 
   // ------------------------------------------------------------------------------------------------ start
