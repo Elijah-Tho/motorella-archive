@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.32/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.33/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.32/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.33/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -2073,8 +2073,17 @@
     var saved = store(CONSENT_KEY);
     window.MotorellaConsent = {
       get: function () { return store(CONSENT_KEY); },
-      open: function () { show(true); }
+      // (reopened from the footer's Preferences: the notice opens on its choices)
+      open: function () { show(true); var k = document.querySelector('.m2k'); if (k && !k.classList.contains('is-more') && k.__m2more) k.__m2more(); }
     };
+    // anything marked data-consent, or linking to #preferences (the footer's Preferences), reopens the choices
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-consent],a[href$="#preferences"]');
+      if (!a) return;
+      e.preventDefault();
+      e.stopPropagation();
+      window.MotorellaConsent.open();
+    }, true);
     if (saved && saved.t && Date.now() - saved.t < KEEP) return;
     function show(force) {
       if (document.querySelector('.m2k')) { document.querySelector('.m2k').classList.add('is-open'); return; }
@@ -2130,6 +2139,7 @@
       };
       more.addEventListener('click', function () { if (k.classList.contains('is-more')) keep('custom', picked()); else toggle(); });
       pref.addEventListener('click', function () { if (!k.classList.contains('is-more')) toggle(); });
+      k.__m2more = toggle;
       no.addEventListener('click', function () { keep('reject', all(false)); });
       x.addEventListener('click', function () { keep('reject', all(false)); });
       yes.addEventListener('click', function () { keep('accept', all(true)); });
@@ -2331,6 +2341,7 @@
       a.href = x[1];
       if (/^https?:/.test(x[1])) { a.target = '_blank'; a.rel = 'noopener'; }
     });
+    btn('', l, 'Preferences').setAttribute('data-consent', '');
     return f;
   }
 
@@ -2396,6 +2407,7 @@
         a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); info.open(inf); });
         return;
       }
+      if (/#preferences$/.test(a.getAttribute('href') || '') || a.hasAttribute('data-consent')) return;
       if (samePath(a.href)) a.classList.add('is-here');
     });
     var fig = x.querySelector('.m2n-photo'), im = fig && fig.querySelector('img');
