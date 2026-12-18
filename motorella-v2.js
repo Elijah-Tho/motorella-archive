@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.33/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.34/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.33/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.34/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -2507,6 +2507,9 @@
     // the name over a product, following the pointer
     '.m2h-label{position:fixed;left:0;top:0;z-index:1200;pointer-events:none;text-align:center;white-space:nowrap;opacity:0;transition:opacity .18s ease;font-family:' + F + '}',
     '.m2h-label.is-on{opacity:1}',
+    '@keyframes m2h-run{from{transform:translateX(0)}to{transform:translateX(var(--m2-run,-50%))}}',
+    '.home-tiles-grid > *{transition:background-color .45s ease}',
+    '.home-tiles-grid > .is-dim{background-color:rgba(0,0,0,.07)}',
     '.m2h-label b,.m2h-label span{transition:color .2s ease}',
     '.m2h-label.is-light b{color:#fff}.m2h-label.is-light span{color:rgba(255,255,255,.82)}',
     // (the name above the pointer's tip, "Shop now" below it, the tip in the middle of the gap)
@@ -2600,6 +2603,45 @@
       } else light = /black|dark/i.test(card.getAttribute('href') || '');
       label.classList.toggle('is-light', light);
     }
+
+    // the blue stripe under the last photo: its words (as written in Webflow) run right to left without end
+    [].forEach.call(document.querySelectorAll('.home-marquee'), function (m) {
+      var word = m.querySelector('.home-marquee-text');
+      if (!word || m.__m2) return;
+      m.__m2 = true;
+      var track = el('div', 'm2h-track');
+      track.style.cssText = 'display:inline-flex;white-space:nowrap;will-change:transform';
+      m.insertBefore(track, word);
+      track.appendChild(word);
+      function fill() {
+        while (track.children.length > 1) track.removeChild(track.lastChild);
+        var w = word.getBoundingClientRect().width || 120, need = Math.ceil(m.clientWidth / w) + 1;
+        for (var i = 1; i < need; i++) track.appendChild(word.cloneNode(true));
+        var n = track.children.length;
+        for (var j = 0; j < n; j++) track.appendChild(track.children[j].cloneNode(true));
+        var dist = w * n;
+        track.style.setProperty('--m2-run', -dist + 'px');
+        track.style.animation = reduce ? 'none' : 'm2h-run ' + Math.max(6, dist / 45).toFixed(1) + 's linear infinite';
+      }
+      fill();
+      window.addEventListener('resize', fill);
+    });
+
+    // the tiles: random ones dim to a light grey and come back
+    [].forEach.call(document.querySelectorAll('.home-tiles-grid'), function (g) {
+      var tiles = [].filter.call(g.children, function (c) { return c.tagName !== 'IMG' && !c.querySelector('img'); });
+      if (!tiles.length || reduce) return;
+      var on = true;
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { on = es[0].isIntersecting; }).observe(g);
+      setInterval(function () {
+        if (!on || document.hidden) return;
+        var free = tiles.filter(function (t) { return !t.classList.contains('is-dim'); });
+        var t = free[Math.floor(Math.random() * free.length)];
+        if (!t) return;
+        t.classList.add('is-dim');
+        setTimeout(function () { t.classList.remove('is-dim'); }, 700 + Math.random() * 700);
+      }, 260);
+    });
 
     // the product rows
     [].forEach.call(main.querySelectorAll('.home-shop'), function (sec) {
