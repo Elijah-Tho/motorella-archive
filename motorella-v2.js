@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.36/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.37/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.36/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.37/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -2676,12 +2676,14 @@
       if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { on = es[0].isIntersecting; }).observe(g);
       setInterval(function () {
         if (!on || document.hidden) return;
-        var free = tiles.filter(function (t) { return !t.classList.contains('is-dim'); });
+        // (never more than two dimmed at once, so it stays calm)
+        if (tiles.filter(function (t) { return t.classList.contains('is-dim'); }).length >= 2) return;
+        var free = tiles.filter(function (t) { return !t.classList.contains('is-dim') && !t.classList.contains('is-hover'); });
         var t = free[Math.floor(Math.random() * free.length)];
         if (!t) return;
         t.classList.add('is-dim');
-        setTimeout(function () { t.classList.remove('is-dim'); }, 700 + Math.random() * 700);
-      }, 260);
+        setTimeout(function () { t.classList.remove('is-dim'); }, 900 + Math.random() * 500);
+      }, 650);
     });
 
     // the product rows
