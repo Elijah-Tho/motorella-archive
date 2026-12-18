@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.35/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.36/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.35/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.36/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -2511,7 +2511,8 @@
     '.home-tiles-grid > *{transition:background-color .45s ease}',
     '.home-tiles-grid > .is-dim,.home-tiles-grid > .is-hover{background-color:rgba(0,0,0,.07)}',
     // (a tile over the photo gets a soft white veil instead, and opens the collection)
-    '.home-tiles-grid > .m2-ph.is-dim,.home-tiles-grid > .m2-ph.is-hover{background-color:rgba(255,255,255,.38)}',
+    '.home-tiles-grid > .m2-ph{transition:background-color .45s ease,-webkit-backdrop-filter .45s ease,backdrop-filter .45s ease}',
+    '.home-tiles-grid > .m2-ph.is-dim,.home-tiles-grid > .m2-ph.is-hover{background-color:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(1.5px) saturate(.85);backdrop-filter:blur(1.5px) saturate(.85)}',
     '.home-tiles-grid > .m2-ph{cursor:pointer}',
     '.m2h-label b,.m2h-label span{transition:color .2s ease}',
     '.m2h-label.is-light b{color:#fff}.m2h-label.is-light span{color:rgba(255,255,255,.82)}',
@@ -2654,8 +2655,20 @@
       // the collection (the address in the grid's data-href attribute in Webflow, else Collection 01)
       var to = g.getAttribute('data-href') || P.c01c;
       tiles.forEach(function (t) {
-        t.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') t.classList.add('is-hover'); });
-        t.addEventListener('pointerleave', function () { t.classList.remove('is-hover'); });
+        // (under the pointer it veils and clears quickly; the random ones keep their slow fade)
+        var back = 0;
+        t.addEventListener('pointerenter', function (e) {
+          if (e.pointerType !== 'mouse') return;
+          clearTimeout(back);
+          t.style.transitionDuration = '.15s';
+          t.classList.add('is-hover');
+        });
+        t.addEventListener('pointerleave', function () {
+          t.style.transitionDuration = '.15s';
+          t.classList.remove('is-hover');
+          clearTimeout(back);
+          back = setTimeout(function () { t.style.transitionDuration = ''; }, 200);
+        });
         t.addEventListener('click', function () { if (t.classList.contains('m2-ph')) location.href = to; });
       });
       if (reduce) return;
