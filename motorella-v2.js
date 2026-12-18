@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.38/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.39/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.38/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.39/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -1688,7 +1688,7 @@
     '[data-product-page] [data-p=other]{cursor:pointer}',
     '[data-product-page].is-loading [data-p]{visibility:hidden}',
     '@media (min-width:768px){[data-product-page] [data-p=dots].is-gone{opacity:0;pointer-events:none}}',
-    '@media (max-width:767px){[data-product-page] [data-p=photos]{scroll-snap-type:x mandatory;scrollbar-width:none}[data-product-page] [data-p=photos]::-webkit-scrollbar{display:none}[data-product-page] [data-p=photo]{scroll-snap-align:center;scroll-snap-stop:always}[data-product-page] [data-p=add]{display:none}}'
+    '@media (max-width:767px){[data-product-page] [data-p=photos]{scroll-snap-type:x mandatory;scrollbar-width:none}[data-product-page] [data-p=photos]::-webkit-scrollbar{display:none}[data-product-page] [data-p=photo]{scroll-snap-align:center;scroll-snap-stop:always}[data-product-page] [data-p=add]:hover{text-decoration:none}}'
   ].join('');
 
   // the products, in the shape the page fills from
