@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.34/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.35/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.34/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.35/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -2509,7 +2509,10 @@
     '.m2h-label.is-on{opacity:1}',
     '@keyframes m2h-run{from{transform:translateX(0)}to{transform:translateX(var(--m2-run,-50%))}}',
     '.home-tiles-grid > *{transition:background-color .45s ease}',
-    '.home-tiles-grid > .is-dim{background-color:rgba(0,0,0,.07)}',
+    '.home-tiles-grid > .is-dim,.home-tiles-grid > .is-hover{background-color:rgba(0,0,0,.07)}',
+    // (a tile over the photo gets a soft white veil instead, and opens the collection)
+    '.home-tiles-grid > .m2-ph.is-dim,.home-tiles-grid > .m2-ph.is-hover{background-color:rgba(255,255,255,.38)}',
+    '.home-tiles-grid > .m2-ph{cursor:pointer}',
     '.m2h-label b,.m2h-label span{transition:color .2s ease}',
     '.m2h-label.is-light b{color:#fff}.m2h-label.is-light span{color:rgba(255,255,255,.82)}',
     // (the name above the pointer's tip, "Shop now" below it, the tip in the middle of the gap)
@@ -2630,7 +2633,32 @@
     // the tiles: random ones dim to a light grey and come back
     [].forEach.call(document.querySelectorAll('.home-tiles-grid'), function (g) {
       var tiles = [].filter.call(g.children, function (c) { return c.tagName !== 'IMG' && !c.querySelector('img'); });
-      if (!tiles.length || reduce) return;
+      if (!tiles.length) return;
+      var photo = g.querySelector('img');
+      // which tiles sit over the photo (by where they are, so tiles can be moved in Webflow)
+      function sort() {
+        var pr = photo && photo.getBoundingClientRect();
+        tiles.forEach(function (t) {
+          var r = t.getBoundingClientRect(), over = false;
+          if (pr && pr.width) {
+            var w = Math.min(r.right, pr.right) - Math.max(r.left, pr.left), h = Math.min(r.bottom, pr.bottom) - Math.max(r.top, pr.top);
+            over = w > 4 && h > 4;
+          }
+          t.classList.toggle('m2-ph', over);
+        });
+      }
+      sort();
+      window.addEventListener('resize', sort);
+      if (photo && !photo.complete) photo.addEventListener('load', sort);
+      // the pointer veils the tile it is over (on its own, apart from the random ones); a tile over the photo opens
+      // the collection (the address in the grid's data-href attribute in Webflow, else Collection 01)
+      var to = g.getAttribute('data-href') || P.c01c;
+      tiles.forEach(function (t) {
+        t.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') t.classList.add('is-hover'); });
+        t.addEventListener('pointerleave', function () { t.classList.remove('is-hover'); });
+        t.addEventListener('click', function () { if (t.classList.contains('m2-ph')) location.href = to; });
+      });
+      if (reduce) return;
       var on = true;
       if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { on = es[0].isIntersecting; }).observe(g);
       setInterval(function () {
