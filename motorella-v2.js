@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.41/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.42/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.41/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.42/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -893,6 +893,11 @@
     var slot = (H.cart = el('div', 'm2h-cart', h));
     var hc = document.querySelector('.mh .header-cart') || document.querySelector('.header-cart');
     if (hc) slot.appendChild(hc);
+    // (the home page opens with white words over its photo. Coming from a page of the site where they were black, they
+    // start black and turn white as before: the small script in the site's head code decides which, before the first
+    // paint, and says so with .mh-white on <html>; how they looked on leaving a page is noted for it here)
+    if (document.documentElement.classList.contains('mh-white')) [menu, logo, slot].forEach(function (n) { n.setAttribute('data-ink', 'dark'); });
+    window.addEventListener('pagehide', function () { try { sessionStorage.setItem('m2_ink', menu.getAttribute('data-ink') || 'light'); } catch (e) {} });
 
     var m = (H.panel = el('div', 'm2m'));
     m.setAttribute('role', 'dialog');
