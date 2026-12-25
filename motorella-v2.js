@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.45/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.46/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.45/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.46/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -224,7 +224,7 @@
     '.m2-ci-s button.is-out{text-decoration:line-through;opacity:.7}',
     '@media (any-hover:hover){.m2-ci-s button.is-out:hover{text-decoration:underline;opacity:1}}',
     // ("- SOLD OUT", in grey after a sold-out product's name, wherever the name is shown)
-    '.m2-so{color:#9b9b9b;font-weight:400}',
+    '.m2-so{color:#9b9b9b;font-weight:400;white-space:nowrap}',
     '.product-card.is-sold-out .product-image{cursor:pointer}',
     '@media (any-hover:hover){.product-card.is-sold-out .m2-ci-t{cursor:pointer;text-underline-offset:2px;text-decoration-thickness:1px}.product-card.is-sold-out .m2-ci-t:hover{text-decoration:underline}}',
     '.m2-ci-r{flex:none;text-align:right}',
@@ -1706,8 +1706,8 @@
     return z.length > 0 && [].every.call(z, sizeOut);
   }
   function titled(n, title, gone) {
-    n.textContent = title || '';
-    if (gone) el('span', 'm2-so', n, ' -\u00a0SOLD\u00a0OUT');   // (kept together on a narrow card)
+    n.textContent = (title || '') + (gone ? ' ' : '');
+    if (gone) el('span', 'm2-so', n, '- SOLD OUT');   // (kept together: on a narrow card it goes to the next line whole)
   }
 
   // The sign-up is Webflow's own form (the component "Notify me form", on the home, shop and product pages): every address
@@ -1832,8 +1832,8 @@
       [].forEach.call(zz.children, function (b) { var on = b.__z === z; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
       put('Size', z || 'Any');
       // (one size of a product that is otherwise in stock: the line names it)
-      tt.textContent = cur.title;
-      el('span', 'm2-so', tt, cur.soldOut ? ' - SOLD OUT' : ' - ' + (z ? 'SIZE ' + z + ' ' : '') + 'SOLD OUT');
+      tt.textContent = cur.title + ' ';
+      el('span', 'm2-so', tt, cur.soldOut ? '- SOLD OUT' : '- ' + (z ? 'SIZE ' + z + ' ' : '') + 'SOLD OUT');
     }
     function open(d, z) {
       if (!d || !build()) return false;
