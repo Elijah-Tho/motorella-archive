@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.40/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.41/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.40/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.41/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -221,6 +221,12 @@
     '.m2-ci-s{display:flex;flex-wrap:wrap;gap:0 8px;color:#8c8c8c}',
     '.m2-ci-s button{padding:0;margin:0;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-underline-offset:2px}',
     '@media (any-hover:hover){.m2-ci-s button:hover{color:' + INK + ';text-decoration:underline}}',
+    '.m2-ci-s button.is-out{text-decoration:line-through;opacity:.7}',
+    '@media (any-hover:hover){.m2-ci-s button.is-out:hover{text-decoration:underline;opacity:1}}',
+    // ("- SOLD OUT", in grey after a sold-out product's name, wherever the name is shown)
+    '.m2-so{color:#9b9b9b;font-weight:400}',
+    '.product-card.is-sold-out .product-image{cursor:pointer}',
+    '@media (any-hover:hover){.product-card.is-sold-out .m2-ci-t{cursor:pointer;text-underline-offset:2px;text-decoration-thickness:1px}.product-card.is-sold-out .m2-ci-t:hover{text-decoration:underline}}',
     '.m2-ci-r{flex:none;text-align:right}',
     '.m2-ci-r div:last-child{color:' + INK + '}',
     'html.m2.mh-shop .product-card.m2-off,html.m2.mh-shop .product-card.m2-offc{display:none!important}',
@@ -1005,7 +1011,9 @@
         var price = norm((pr && pr.textContent) || c.getAttribute('data-product-price'));
         var col = cap(c.getAttribute('data-product-color'));
         var sizes = [].map.call(c.querySelectorAll('.product-sizes [data-size]'), function (x) { return x.getAttribute('data-size'); });
-        var key = [title, price, col, sizes.join(' ')].join('|');
+        var gone = isOut(c);
+        var outs = [].filter.call(c.querySelectorAll('.product-sizes [data-size]'), sizeOut).map(function (x) { return x.getAttribute('data-size'); });
+        var key = [title, price, col, sizes.join(' '), gone, outs.join(' ')].join('|');
         var row = c.querySelector('.m2-ci');
         if (row && row.__k === key) return;
         if (!row) {
@@ -1016,9 +1024,14 @@
         row.__k = key;
         row.innerHTML = '';
         var l = el('div', 'm2-ci-l', row);
-        el('div', 'm2-ci-t', l, title);
+        titled(el('div', 'm2-ci-t', l), title, gone);
         var sl = el('div', 'm2-ci-s', l);
-        sizes.forEach(function (z) { var b = btn('', sl, z); b.setAttribute('data-m2-size', z); b.setAttribute('aria-label', 'Add ' + title + ' in ' + z); });
+        sizes.forEach(function (z) {
+          var b = btn('', sl, z), so = gone || outs.indexOf(z) >= 0;
+          b.setAttribute('data-m2-size', z);
+          if (so) b.className = 'is-out';
+          b.setAttribute('aria-label', so ? 'Notify me when ' + title + ' in ' + z + ' is back' : 'Add ' + title + ' in ' + z);
+        });
         var r = el('div', 'm2-ci-r', row);
         el('div', '', r, col);
         el('div', '', r, price);
@@ -1312,7 +1325,7 @@
     })(0);
     if ('MutationObserver' in window) {
       var t = 0;
-      new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { count(); syncFilter(); }, 60); }).observe(grid, { attributes: true, subtree: true, attributeFilter: ['style', 'data-product-color', 'src'] });
+      new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { count(); syncFilter(); }, 60); }).observe(grid, { attributes: true, subtree: true, attributeFilter: ['style', 'data-product-color', 'data-sold-out', 'src'] });
     }
 
     // ---- a product's own page
@@ -1638,6 +1651,15 @@
       if (!c) return;
       if (e.target.closest('[data-size-toggle],.mtla-color-picker,.mtla-color-dot')) return;
       if (c.__m2swiped && Date.now() - c.__m2swiped < 600) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      // (sold out: the NOTIFY ME tag, a size, or with a mouse the picture itself, where the pointer says NOTIFY ME, open
+      // the sign-up; the name still goes to the product's page. A size that alone is sold out opens it for that size)
+      var zb = e.target.closest('[data-m2-size]'), gone = isOut(c);
+      if ((gone && (e.target.closest('.mh-soldout') || (lastPtr !== 'touch' && !e.target.closest('.m2-ci-t')))) || (lastPtr !== 'touch' && zb && zb.classList.contains('is-out'))) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        notify.open(productOfCard(c), zb ? zb.getAttribute('data-m2-size') : '');
+        return;
+      }
       // (a size under a card adds it to the cart from a computer; a finger's tap anywhere on the card opens the product)
       var sz = lastPtr === 'touch' ? null : e.target.closest('[data-m2-size]') || e.target.closest('[data-size]');
       if (sz) {
@@ -1667,6 +1689,189 @@
     return { go: go, close: close };
   }
 
+  // ------------------------------------------------------------------------------------------------ sold out: notify me
+  // A product is sold out when its card on the shop page says so (data-sold-out="true", set in Webflow and later from
+  // Shopify's stock count) or when every one of its sizes is. Its name is then followed by "- SOLD OUT" in grey, and
+  // NOTIFY ME (over its picture, by the pointer, and in place of Add to cart) opens a sign-up in the middle of the screen.
+  function yes(n) { return /^(true|yes|1)$/i.test(n.getAttribute('data-sold-out') || ''); }
+  function sizeOut(s) { return yes(s) || s.classList.contains('is-sold-out') || parseInt(s.getAttribute('data-stock') || '', 10) === 0; }
+  function isOut(c) {
+    if (yes(c)) return true;
+    var z = c.querySelectorAll('[data-size]');
+    return z.length > 0 && [].every.call(z, sizeOut);
+  }
+  function titled(n, title, gone) {
+    n.textContent = title || '';
+    if (gone) el('span', 'm2-so', n, ' - SOLD OUT');
+  }
+
+  // The sign-up is Webflow's own form (the component "Notify me form", on the home, shop and product pages): every address
+  // lands in Webflow's form submissions with the product, its colour and the size wanted. This only shows it: the page
+  // blurs, the product's name and the same EMAIL | SUBMIT box as the footer's stand in the middle.
+  var NOTIFY_CSS = [
+    '.m2s{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:20px;color:' + INK + ';font-family:' + F + ';',
+    '  background:rgba(249,249,249,.5);-webkit-backdrop-filter:blur(16px) saturate(1.1);backdrop-filter:blur(16px) saturate(1.1);overscroll-behavior:contain;outline:none!important;',
+    '  opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s linear .35s;-webkit-tap-highlight-color:transparent}',
+    '.m2s.is-open{opacity:1;visibility:visible;transition:opacity .35s ease,visibility 0s}',
+    '.m2s-in{width:300px;max-width:100%;text-align:center;opacity:0;transform:translateY(8px);filter:blur(6px);transition:opacity .3s ease,transform .3s ease,filter .3s ease}',
+    '.m2s.is-open .m2s-in{opacity:1;transform:none;filter:none;transition:opacity .5s ease .08s,transform .6s cubic-bezier(.2,.75,.15,1) .08s,filter .5s ease .08s}',
+    '.m2s-t{margin:0;font:400 11px/16px ' + F + ';letter-spacing:.02em;text-transform:uppercase}',
+    '.m2s .m2-so{color:#8c8c8c}',
+    '.m2s-c{margin:0 0 16px;font:400 11px/16px ' + F + ';color:#6e6e6e}',
+    // the box: the footer's, line for line
+    '.m2s .m2s-f{display:block!important;position:relative;width:300px;max-width:100%;height:28px;margin:0 auto;padding:0;font:400 9.5px/1 ' + F + ';letter-spacing:.16em;text-transform:uppercase}',
+    '.m2s-f form{position:relative;display:flex;align-items:stretch;overflow:hidden;width:100%;height:28px;margin:0;padding:0;border:1px solid rgba(0,0,0,.16);background:rgba(255,255,255,.28);box-sizing:border-box;transition:border-color .3s ease}',
+    '.m2s-f form:focus-within{border-color:rgba(0,0,0,.34)}',
+    '.m2s-f form > label,.m2s-f form > input.m2s-h{display:none!important}',
+    // (Webflow's spam check, empty unless it has to ask something, sits under the box)
+    '.m2s-f.has-ask form{overflow:visible}.m2s-f form > div{position:absolute;left:50%;top:calc(100% + 60px);transform:translateX(-50%);z-index:6;margin:0}',
+    '.m2s-f input.m2s-e{flex:1 1 auto;min-width:0;width:auto;height:26px;margin:0;padding:0 12px;border:0;border-radius:0;background:transparent;box-shadow:none;color:#3d3d40;font:inherit;letter-spacing:.12em;',
+    '  text-transform:uppercase;text-align:center;line-height:normal;outline:none;-webkit-appearance:none;appearance:none}',
+    '.m2s-f input.m2s-e:-webkit-autofill{-webkit-text-fill-color:#3d3d40;transition:background-color 999999s ease-in-out 0s;caret-color:#3d3d40}',
+    '.m2s-f input.m2s-e::placeholder{color:#9c9c9f;letter-spacing:.16em;opacity:1;transition:opacity .25s ease}',
+    '.m2s-f input.m2s-e:focus::placeholder{opacity:0}',
+    '.m2s-f input[type=submit]{flex:none;display:block;width:76px;height:26px;margin:0;padding:0 0 0 .16em;border:0;border-left:1px solid rgba(0,0,0,.16);border-radius:0;background:transparent;color:#3d3d40;font:inherit;',
+    '  letter-spacing:inherit;text-transform:uppercase;line-height:normal;cursor:pointer;-webkit-appearance:none;appearance:none;transition:background-color .25s ease}',
+    '@media (any-hover:hover){.m2s-f input[type=submit]:hover{background:rgba(14,14,17,.07)}}',
+    // (an iPhone zooms into any box typed in under 16px: there the box is 16px drawn at three fifths)
+    '@supports (-webkit-touch-callout:none){.m2s-f input.m2s-e{position:absolute;left:0;top:0;width:calc((100% - 76px) / .6);height:43.4px;font-size:16px;transform:scale(.6);transform-origin:0 0;padding:0 16px}.m2s-f input[type=submit]{margin-left:auto}}',
+    '.m2s-f .w-form-done{position:absolute;inset:0;margin:0;padding:0;border:1px solid rgba(0,0,0,.16);background:rgba(255,255,255,.28);box-sizing:border-box;outline:none!important;box-shadow:none!important;animation:m2sIn .45s ease both}',
+    '.m2s-f .w-form-done svg{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;fill:none;stroke:#2aa84a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}',
+    '.m2s-f .w-form-done path{stroke-dasharray:22;stroke-dashoffset:22;animation:m2sTick .5s cubic-bezier(.65,0,.35,1) .15s forwards}',
+    '@keyframes m2sIn{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}@keyframes m2sTick{to{stroke-dashoffset:0}}',
+    '.m2s-f .w-form-fail{position:absolute;left:0;right:0;top:calc(100% + 8px);margin:0;padding:0;background:none;text-align:center;white-space:nowrap;font-size:8.5px;letter-spacing:.16em;color:#b0413e}',
+    // the sizes, then the way to the product's page
+    '.m2s-z{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin:14px 0 0;transition:opacity .3s ease}',
+    '.m2s-z button,.m2s-v,.m2s-x{padding:0;margin:0;background:none;border:0;cursor:pointer;font:400 10px/20px ' + F + ';letter-spacing:.02em;text-transform:uppercase;color:#8c8c8c;text-decoration:none;text-underline-offset:3px;text-decoration-thickness:1px}',
+    '.m2s-z button.is-on{color:' + INK + ';text-decoration:underline}',
+    '.m2s-v{display:inline-block;margin-top:12px;transition:opacity .3s ease}',
+    '.m2s-x{position:absolute;right:28px;top:calc(16px + env(safe-area-inset-top,0px));font-size:11px;color:' + INK + '}',
+    '@media (any-hover:hover){.m2s-z button:hover,.m2s-v:hover{color:' + INK + '}.m2s-v:hover,.m2s-x:hover{text-decoration:underline}}',
+    '.m2s.is-sent .m2s-z,.m2s.is-sent .m2s-v{opacity:0;pointer-events:none}',
+    '@media (max-width:' + NARROW + 'px){.m2s-x{right:20px}.m2s-z button{line-height:28px;padding:0 3px}.m2s.is-typing{align-items:flex-start;padding-top:24vh}}',
+    '@media (prefers-reduced-motion:reduce){.m2s,.m2s-in{transition-duration:.01s!important}}'
+  ].join('');
+  var notify = (function () {
+    var box, inn, tt, cc, zz, vv, src, form, mail, send, done, was, size = '', cur = null, shut = 0;
+    function field(n) { return form.querySelector('[name="' + n + '"],[data-name="' + n + '"]'); }
+    function put(n, v) { var f = field(n); if (f) f.value = v; }
+    function build() {
+      if (box) return true;
+      src = document.querySelector('.mh-notify-src');
+      form = src && src.querySelector('form');
+      mail = form && (form.querySelector('input[type=email]') || field('Email'));
+      if (!mail) return false;
+      var st = el('style');
+      st.textContent = NOTIFY_CSS;
+      document.head.appendChild(st);
+      box = el('div', 'm2s');
+      box.tabIndex = -1;
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      box.setAttribute('aria-label', 'Notify me when it is back');
+      inn = el('div', 'm2s-in', box);
+      tt = el('p', 'm2s-t', inn);
+      cc = el('p', 'm2s-c', inn);
+      src.classList.add('m2s-f');
+      inn.appendChild(src);
+      zz = el('div', 'm2s-z', inn);
+      zz.setAttribute('role', 'group');
+      zz.setAttribute('aria-label', 'Size');
+      vv = el('a', 'm2s-v', inn, 'View product');
+      var x = btn('m2s-x', box, 'Close');
+      x.addEventListener('click', close);
+      [].forEach.call(form.querySelectorAll('input:not([type=submit])'), function (i) { i.classList.add(i === mail ? 'm2s-e' : 'm2s-h'); if (i !== mail) i.required = false; });
+      mail.type = 'email';
+      mail.required = true;
+      mail.placeholder = 'Email';
+      mail.setAttribute('autocomplete', 'email');
+      mail.setAttribute('aria-label', 'Email');
+      send = form.querySelector('input[type=submit]');
+      if (send) { send.value = 'Submit'; send.setAttribute('data-wait', '···'); }
+      done = src.querySelector('.w-form-done');
+      var fail = src.querySelector('.w-form-fail');
+      if (done) {
+        done.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.4 4.4L19 7.2"/></svg>';
+        done.setAttribute('role', 'status');
+        done.setAttribute('aria-label', 'Signed up');
+        // sent: the tick alone, then the page comes back
+        new MutationObserver(function () {
+          var on = getComputedStyle(done).display !== 'none';
+          if (on === box.classList.contains('is-sent')) return;
+          box.classList.toggle('is-sent', on);
+          clearTimeout(shut);
+          if (on) shut = setTimeout(close, 2400);
+        }).observe(done, { attributes: true, attributeFilter: ['style', 'class'] });
+      }
+      if (fail) fail.innerHTML = '<div>Could not send — try again</div>';
+      document.body.appendChild(box);
+      box.addEventListener('click', function (e) { if (!inn.contains(e.target)) close(); });
+      // (the page behind stays where it is)
+      ['wheel', 'touchmove'].forEach(function (n) { box.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+      mail.addEventListener('focus', function () { if (narrow()) box.classList.add('is-typing'); });
+      mail.addEventListener('blur', function () { box.classList.remove('is-typing'); });
+      document.addEventListener('keydown', function (e) {
+        if (!box.classList.contains('is-open')) return;
+        if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
+        if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement === box) { mail.focus({ preventScroll: true }); return; }
+        if (e.key !== 'Tab') return;
+        var f = [].filter.call(box.querySelectorAll('input,button,a[href]'), function (n) { return n.offsetWidth > 0; });
+        var i = f.indexOf(document.activeElement);
+        if (e.shiftKey ? i <= 0 : i === f.length - 1 || i < 0) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+      }, true);
+      return true;
+    }
+    function choose(z) {
+      size = z;
+      [].forEach.call(zz.children, function (b) { var on = b.__z === z; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      put('Size', z || 'Any');
+      // (one size of a product that is otherwise in stock: the line names it)
+      tt.textContent = cur.title;
+      el('span', 'm2-so', tt, cur.soldOut ? ' - SOLD OUT' : ' - ' + (z ? 'SIZE ' + z + ' ' : '') + 'SOLD OUT');
+    }
+    function open(d, z) {
+      if (!d || !build()) return false;
+      cur = d;
+      was = document.activeElement;
+      clearTimeout(shut);
+      // (sent before: the empty box again)
+      if (done && getComputedStyle(done).display !== 'none') { done.style.display = 'none'; form.style.display = ''; }
+      box.classList.remove('is-sent');
+      if (send) { send.disabled = false; send.value = 'Submit'; }
+      var color = d.color ? d.color.charAt(0).toUpperCase() + d.color.slice(1) : '';
+      cc.textContent = color;
+      cc.style.display = color ? '' : 'none';
+      if (!color) tt.style.marginBottom = '16px'; else tt.style.marginBottom = '';
+      zz.innerHTML = '';
+      var outs = d.sizes.filter(function (s) { return s.out; });
+      outs.forEach(function (s) {
+        var b = btn('', zz, s.label);
+        b.__z = s.label;
+        b.addEventListener('click', function () { choose(size === s.label && d.soldOut ? '' : s.label); });
+      });
+      zz.style.display = outs.length > 1 ? '' : 'none';
+      vv.href = P.product + '?product=' + encodeURIComponent(d.slug);
+      vv.style.display = path === P.product && new URLSearchParams(location.search).get('product') === d.slug ? 'none' : '';
+      put('Product', d.title);
+      put('Colour', color);
+      var hit = outs.filter(function (s) { return s.code === z || s.label === z; })[0];
+      choose(hit ? hit.label : outs.length === 1 ? outs[0].label : '');
+      [].forEach.call(document.querySelectorAll('.mh-tip,.m2h-label'), function (n) { n.classList.remove('is-on'); });
+      box.classList.add('is-open');
+      // (the box shows EMAIL until it is typed in; typing straight away goes into it, see the keys below)
+      setTimeout(function () { try { box.focus({ preventScroll: true }); } catch (e) {} }, 60);
+      return true;
+    }
+    function close() {
+      if (!box) return;
+      clearTimeout(shut);
+      box.classList.remove('is-open', 'is-typing');
+      if (box.contains(document.activeElement)) document.activeElement.blur();
+      if (was && was.focus && was !== document.body) try { was.focus({ preventScroll: true }); } catch (e) {}
+    }
+    return { open: open, close: close, build: build };
+  })();
+
   // ------------------------------------------------------------------------------------------------ the product page (Webflow)
   // The page /motorella-product is laid out in Webflow (main[data-product-page]); every part that changes with the
   // product is marked with a custom attribute data-p, so it can be restyled, moved or renamed freely in Webflow:
@@ -1681,7 +1886,8 @@
     '[data-product-page] [data-p=dot].is-on,[data-product-page] [data-p=swatch].is-on{opacity:1}',
     '[data-product-page] [data-p=dot]:hover{opacity:.6}[data-product-page] [data-p=swatch]:hover{opacity:.7}',
     '[data-product-page] [data-p=size]:hover,[data-product-page] [data-p=size].is-on,[data-product-page] [data-p=add]:hover,[data-product-page] [data-p=size-chart-toggle]:hover,[data-product-page] [data-p=size-chart-toggle].is-on{text-decoration:underline;text-underline-offset:2px}',
-    '[data-product-page] [data-p=size].is-out{opacity:.45;text-decoration:line-through;cursor:default}',
+    '[data-product-page] [data-p=size].is-out{opacity:.45;text-decoration:line-through;cursor:pointer}',
+    '@media (any-hover:hover){[data-product-page] [data-p=size].is-out:hover{opacity:.8;text-decoration:underline}}',
     '[data-product-page] [data-p=size-chart]:not(.is-open){display:none}',
     '[data-product-page] [data-p=photo] img,[data-product-page] [data-p=other] img{opacity:0;filter:blur(10px);transition:opacity .6s ease,filter .7s ease}',
     '[data-product-page] [data-p=photo] img.is-in,[data-product-page] [data-p=other] img.is-in{opacity:1;filter:none}',
@@ -1713,7 +1919,7 @@
     }
     var im = c.querySelector('.product-image');
     var flat = c.getAttribute('data-product-image-flat') || (im && im.getAttribute('src')) || '';
-    var soldAll = /^(true|yes|1)$/i.test(c.getAttribute('data-sold-out') || '') || c.classList.contains('is-sold-out');
+    var soldAll = isOut(c);
     var stockAll = parseInt(c.getAttribute('data-product-stock') || c.getAttribute('data-stock') || '', 10);
     return {
       title: title, color: color, colorHex: c.getAttribute('data-product-color-hex') || HEX[color] || '#8a8181',
@@ -1723,7 +1929,7 @@
       sizes: [].map.call(c.querySelectorAll('[data-size]'), function (s) {
         var n = parseInt(s.getAttribute('data-stock') || '', 10);
         return { code: s.getAttribute('data-size'), label: norm(s.textContent) || s.getAttribute('data-size'),
-          out: soldAll || /^(true|yes|1)$/i.test(s.getAttribute('data-sold-out') || '') || s.classList.contains('is-sold-out') || n === 0,
+          out: soldAll || sizeOut(s),
           stock: isNaN(n) ? null : n };
       }),
       soldOut: soldAll, stock: isNaN(stockAll) ? null : stockAll,
@@ -1781,7 +1987,11 @@
     function render(d) {
       cur = d;
       sel = null;
-      setText('title', d.title);
+      all('title').forEach(function (n) { titled(n, d.title, d.soldOut); });
+      all('add').forEach(function (n) {
+        if (n.__m2t == null) n.__m2t = norm(n.textContent) || 'Add to cart';
+        n.textContent = d.soldOut ? 'Notify me' : n.__m2t;
+      });
       setText('collection', d.collection, true);
       setText('price', usd(d.price));
       setText('description', d.desc, true);
@@ -1847,7 +2057,7 @@
           b.textContent = s.label;
           b.setAttribute('role', 'button');
           b.classList.toggle('is-out', !!s.out);
-          b.addEventListener('click', function () { if (!s.out) pick(s); });
+          b.addEventListener('click', function () { if (s.out) notify.open(d, s.code || s.label); else pick(s); });
           holders.size.appendChild(b);
           sizeBtns.push(b);
         });
@@ -1871,7 +2081,8 @@
       bar.classList.remove('is-pick');
       var opts = el('div', 'm2p-bar-opts', bar);
       var barSize = btn('m2p-bar-size', bar, 'Select size');
-      var barAdd = btn('m2p-bar-add', bar, d.soldOut ? 'Sold out' : 'Add to cart');
+      var barAdd = btn('m2p-bar-add', bar, d.soldOut ? 'Notify me' : 'Add to cart');
+      if (d.soldOut) barSize.style.display = 'none';
       var optBtns = d.sizes.map(function (s) {
         var b = btn('', opts, s.label);
         if (s.out) b.disabled = true;
@@ -1880,6 +2091,7 @@
       });
       barSize.addEventListener('click', function () { bar.classList.toggle('is-pick'); });
       barAdd.addEventListener('click', function () {
+        if (d.soldOut) { notify.open(d); return; }
         if (!sel) { bar.classList.add('is-pick'); barSize.textContent = 'Select a size'; return; }
         addNow();
       });
@@ -1907,7 +2119,7 @@
           var im = it.querySelector('img');
           if (im) im.loading = 'lazy';
           [['other-title', x.title], ['other-color', x.color ? x.color.charAt(0).toUpperCase() + x.color.slice(1) : ''], ['other-price', x.price]].forEach(function (p) {
-            [].forEach.call(it.querySelectorAll('[data-p="' + p[0] + '"]'), function (n) { n.textContent = p[1]; });
+            [].forEach.call(it.querySelectorAll('[data-p="' + p[0] + '"]'), function (n) { if (p[0] === 'other-title') titled(n, p[1], x.soldOut); else n.textContent = p[1]; });
           });
           it.addEventListener('click', function (e) { e.preventDefault(); go(x.slug, true); });
           holders.other.appendChild(it);
@@ -1945,7 +2157,7 @@
 
     function addNow() {
       if (!cur) return;
-      if (cur.soldOut) { setText('message', 'Sold out'); return; }
+      if (cur.soldOut) { notify.open(cur); return; }
       if (!sel) { setText('message', 'Select a size'); return; }
       Cart.add({ id: cur.slug, title: cur.title, price: cur.price, image: cur.flat, size: sel.code || sel.label, color: cur.color });
       setText('message', 'Added — ' + sel.label);
@@ -2516,6 +2728,7 @@
     '.home-tiles-grid > .m2-ph{cursor:pointer}',
     '.m2h-label b,.m2h-label span{transition:color .2s ease}',
     '.m2h-label.is-light b{color:#fff}.m2h-label.is-light span{color:rgba(255,255,255,.82)}',
+    '.m2h-label b .m2-so{display:inline;font:inherit;font-weight:400;color:#55555a}.m2h-label.is-light b .m2-so{color:rgba(255,255,255,.82)}',
     // (the name above the pointer's tip, "Shop now" below it, the tip in the middle of the gap)
     '.m2h-label b{display:block;margin-bottom:' + LGAP + 'px;font:700 12px/15px ' + F + ';color:#1d1d1f}',
     '.m2h-label span{display:block;font:400 12px/15px ' + F + ';color:#55555a}'
@@ -2558,8 +2771,8 @@
         if (lOn !== card) {
           lOn = card;
           var n = card.querySelector('.home-card-name'), s = card.querySelector('.home-card-shop');
-          lName.textContent = n ? norm(n.textContent) : norm(card.getAttribute('aria-label') || '');
-          lShop.textContent = s ? norm(s.textContent) : 'Shop now';
+          titled(lName, n ? norm(n.textContent) : norm(card.getAttribute('aria-label') || ''), !!card.__m2gone);
+          lShop.textContent = card.__m2gone ? 'NOTIFY ME' : s ? norm(s.textContent) : 'Shop now';
           lShop.style.display = lShop.textContent ? '' : 'none';
           label.classList.add('is-on');
         }
@@ -2570,6 +2783,35 @@
       document.addEventListener('pointerleave', labelOff);
     }
     window.addEventListener('scroll', labelOff, { passive: true });
+    // (which of them are sold out comes from the shop's own cards, asked for once the row is near; with a mouse, a click
+    // on one that is opens the sign-up)
+    var askRow = main.querySelector('.home-shop-row');
+    function ask() {
+      catalog().then(function (ps) {
+        [].forEach.call(main.querySelectorAll('.home-card'), function (c) {
+          var m = /[?&]product=([^&#]+)/.exec(c.getAttribute('href') || '');
+          var slug = m ? decodeURIComponent(m[1]) : '';
+          var p = ps.filter(function (x) { return x.slug === slug; })[0];
+          c.__m2gone = p && p.soldOut ? p : null;
+        });
+        lOn = null;
+      }).catch(function () {});
+    }
+    if (askRow) {
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (es) { if (es.some(function (x) { return x.isIntersecting; })) { io.disconnect(); ask(); } }, { rootMargin: '900px 0px' });
+        io.observe(askRow);
+      } else ask();
+    }
+    var homePtr = '';
+    window.addEventListener('pointerdown', function (e) { homePtr = e.pointerType || ''; }, true);
+    main.addEventListener('click', function (e) {
+      var c = e.target.closest && e.target.closest('.home-card');
+      if (!c || !c.__m2gone || e.defaultPrevented || homePtr === 'touch' || e.metaKey || e.ctrlKey) return;
+      e.preventDefault();
+      labelOff();
+      notify.open(c.__m2gone);
+    });
 
     // light words over a dark part of the photo, dark words over a light part: the photo is read (small) once, and the
     // brightness under the words decides; (if it can't be read, a product named black gets light words)
@@ -2775,6 +3017,7 @@
     }
     if (LANDING) document.documentElement.classList.add('m2-landing');
     if (!LANDING) {
+      notify.build();
       header();
       cart();
       info.watchOld();

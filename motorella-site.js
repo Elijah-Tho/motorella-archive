@@ -1,8 +1,8 @@
 /*!
  * MOTORELLA — site script (header, menus, shop, home)
  * One script for every page. In Webflow: Site settings > Custom code > Footer code:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.40/motorella-site.min.js" defer></script>
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.40/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.41/motorella-site.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.41/motorella-v2.min.js" defer></script>
  *   (motorella-v2.js, the white theme, runs after this one and takes over the header, menus, cart and product pages)
  *
  * - A header on every page: logo, the pages, the cart. Clear over the top of a page; once the page scrolls it turns
@@ -415,7 +415,9 @@
     // the sold-out tag: the box the world simulation shows over the console and the rest, at the top right of the photo
     '.mh-soldout{position:absolute;left:0;top:8px;transform:translateX(-100%);z-index:2;box-sizing:content-box;margin:0;padding:4px 7px 3px;font-size:9px;line-height:11px;font-weight:700;',
     '  letter-spacing:.09em;color:#3c3c3c;background:rgba(241,241,241,.88);border:1px solid rgba(60,60,60,.12);border-radius:3px;white-space:nowrap;',
-    '  font-family:Arial,Helvetica,sans-serif;pointer-events:none}',
+    '  font-family:Arial,Helvetica,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .2s ease,border-color .2s ease}',
+    '.mh-soldout::after{content:"";position:absolute;inset:-12px}',
+    '@media (any-hover:hover){.mh-soldout:hover{color:#111;border-color:rgba(60,60,60,.4)}}',
     '.product-card.is-sold-out .product-image{opacity:1!important;filter:none!important}',
     '.size-option.is-sold-out,.product-card.is-sold-out .size-option,.product-card[data-sold-out="true"] .size-option{opacity:.45;text-decoration:line-through;pointer-events:none!important;cursor:default!important}',
     '.mh-tip{position:fixed;left:0;top:0;z-index:1200;box-sizing:content-box;margin:0;padding:4px 7px 3px;font-size:9px;line-height:11px;font-weight:700;letter-spacing:.09em;',
@@ -1184,10 +1186,10 @@
     return out.length === sizes.length;
   }
   // A product is sold out when its card carries data-sold-out="true" (a field on the product in Webflow, and later set
-  // from the Shopify stock count) or when every one of its sizes does. It gets a SOLD OUT tag at the top right of its
-  // photo; the attribute can change at any time and the tag follows it.
+  // from the Shopify stock count) or when every one of its sizes does. It gets a NOTIFY ME tag at the top right of its
+  // photo (a click opens the sign-up, in the v2 script); the attribute can change at any time and the tag follows it.
   function soldOut() {
-    tip = el('div', 'mh-tip', document.body, 'SOLD OUT');
+    tip = el('div', 'mh-tip', document.body, 'NOTIFY ME');
     function sizes() {
       [].forEach.call(document.querySelectorAll('.size-option'), function (s) {
         s.classList.toggle('is-sold-out', (s.getAttribute('data-sold-out') || '').toLowerCase() === 'true');
@@ -1202,7 +1204,12 @@
       var tag = c.querySelector(':scope > .mh-soldout');
       if (!on) { if (tag) tag.remove(); return; }
       if (getComputedStyle(c).position === 'static') c.style.position = 'relative';
-      if (!tag) tag = el('span', 'mh-soldout', c, 'SOLD OUT');
+      if (!tag) {
+        tag = el('span', 'mh-soldout', c, 'NOTIFY ME');
+        tag.setAttribute('role', 'button');
+        tag.tabIndex = 0;
+        tag.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.click(); } });
+      }
       var pic = c.querySelector('.product-image');
       var place = function () {
         if (!pic || !pic.offsetWidth) return;
@@ -1216,6 +1223,8 @@
         window.addEventListener('resize', function () { if (c.__mhSold) mark(c); });
         c.addEventListener('pointermove', function (e) {
           if (e.pointerType === 'touch' || !c.__mhSold) return;
+          // (not over the tag itself, which already says it, nor over the name, which goes to the product's page)
+          if (e.target.closest && e.target.closest('.mh-soldout,.m2-ci-t')) { tip.classList.remove('is-on'); return; }
           tip.style.transform = 'translate(' + (e.clientX + 14) + 'px,' + (e.clientY + 14) + 'px)';
           tip.classList.add('is-on');
         });
