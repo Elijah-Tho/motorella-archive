@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.44/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.45/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.44/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.45/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -1715,18 +1715,18 @@
   // blurs, the product's name and the same EMAIL | SUBMIT box as the footer's stand in the middle.
   var NOTIFY_CSS = [
     '.m2s{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:20px;color:' + INK + ';font-family:' + F + ';',
-    // (half see-through, whiter just behind the words so they read over a dark garment)
-    '  background:radial-gradient(ellipse 460px 300px at 50% 50%,rgba(255,255,255,.88) 0%,rgba(253,253,253,.8) 45%,rgba(249,249,249,.5) 100%);-webkit-backdrop-filter:blur(26px) saturate(1.1);backdrop-filter:blur(26px) saturate(1.1);overscroll-behavior:contain;outline:none!important;',
+    // (one even blur over the page, nothing behind the box: Elijah's choice)
+    '  background:rgba(249,249,249,.5);-webkit-backdrop-filter:blur(16px) saturate(1.1);backdrop-filter:blur(16px) saturate(1.1);overscroll-behavior:contain;outline:none!important;',
     '  opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s linear .35s;-webkit-tap-highlight-color:transparent}',
     '.m2s.is-open{opacity:1;visibility:visible;transition:opacity .35s ease,visibility 0s}',
     '.m2s-in{width:300px;max-width:100%;text-align:center;opacity:0;transform:translateY(8px);filter:blur(6px);transition:opacity .3s ease,transform .3s ease,filter .3s ease}',
     '.m2s.is-open .m2s-in{opacity:1;transform:none;filter:none;transition:opacity .5s ease .08s,transform .6s cubic-bezier(.2,.75,.15,1) .08s,filter .5s ease .08s}',
     '.m2s-t{margin:0;font:400 11px/16px ' + F + ';letter-spacing:.02em;text-transform:uppercase}',
-    '.m2s .m2-so{color:#7d7d7d}',
-    '.m2s-c{margin:0 0 16px;font:400 11px/16px ' + F + ';color:#6e6e6e}',
+    '.m2s .m2-so{color:#5f5f5f}',
+    '.m2s-c{margin:0 0 16px;font:400 11px/16px ' + F + ';color:#4a4a4a}',
     // the box: the footer's, line for line
     '.m2s .m2s-f{display:block!important;position:relative;width:300px;max-width:100%;height:28px;margin:0 auto;padding:0;font:400 9.5px/1 ' + F + ';letter-spacing:.16em;text-transform:uppercase}',
-    '.m2s-f form{position:relative;display:flex;align-items:stretch;overflow:hidden;width:100%;height:28px;margin:0;padding:0;border:1px solid rgba(0,0,0,.16);background:rgba(255,255,255,.4);box-sizing:border-box;transition:border-color .3s ease}',
+    '.m2s-f form{position:relative;display:flex;align-items:stretch;overflow:hidden;width:100%;height:28px;margin:0;padding:0;border:1px solid rgba(0,0,0,.16);background:rgba(255,255,255,.28);box-sizing:border-box;transition:border-color .3s ease}',
     '.m2s-f form:focus-within{border-color:rgba(0,0,0,.34)}',
     '.m2s-f form > label,.m2s-f form > input.m2s-h{display:none!important}',
     // (Webflow's spam check, empty unless it has to ask something, sits under the box)
@@ -1734,7 +1734,7 @@
     '.m2s-f input.m2s-e{flex:1 1 auto;min-width:0;width:auto;height:26px;margin:0;padding:0 12px;border:0;border-radius:0;background:transparent;box-shadow:none;color:#3d3d40;font:inherit;letter-spacing:.12em;',
     '  text-transform:uppercase;text-align:center;line-height:normal;outline:none;-webkit-appearance:none;appearance:none}',
     '.m2s-f input.m2s-e:-webkit-autofill{-webkit-text-fill-color:#3d3d40;transition:background-color 999999s ease-in-out 0s;caret-color:#3d3d40}',
-    '.m2s-f input.m2s-e::placeholder{color:#9c9c9f;letter-spacing:.16em;opacity:1;transition:opacity .25s ease}',
+    '.m2s-f input.m2s-e::placeholder{color:#77777a;letter-spacing:.16em;opacity:1;transition:opacity .25s ease}',
     '.m2s-f input.m2s-e:focus::placeholder{opacity:0}',
     '.m2s-f input[type=submit]{flex:none;display:block;width:76px;height:26px;margin:0;padding:0 0 0 .16em;border:0;border-left:1px solid rgba(0,0,0,.16);border-radius:0;background:transparent;color:#3d3d40;font:inherit;',
     '  letter-spacing:inherit;text-transform:uppercase;line-height:normal;cursor:pointer;-webkit-appearance:none;appearance:none;transition:background-color .25s ease}',
@@ -1748,7 +1748,7 @@
     '.m2s-f .w-form-fail{position:absolute;left:0;right:0;top:calc(100% + 8px);margin:0;padding:0;background:none;text-align:center;white-space:nowrap;font-size:8.5px;letter-spacing:.16em;color:#b0413e}',
     // the sizes, then the way to the product's page
     '.m2s-z{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin:14px 0 0;transition:opacity .3s ease}',
-    '.m2s-z button,.m2s-v,.m2s-x{padding:0;margin:0;background:none;border:0;cursor:pointer;font:400 10px/20px ' + F + ';letter-spacing:.02em;text-transform:uppercase;color:#777;text-decoration:none;text-underline-offset:3px;text-decoration-thickness:1px}',
+    '.m2s-z button,.m2s-v,.m2s-x{padding:0;margin:0;background:none;border:0;cursor:pointer;font:400 10px/20px ' + F + ';letter-spacing:.02em;text-transform:uppercase;color:#5f5f5f;text-decoration:none;text-underline-offset:3px;text-decoration-thickness:1px}',
     '.m2s-z button.is-on{color:' + INK + ';text-decoration:underline}',
     '.m2s-v{display:inline-block;margin-top:12px;transition:opacity .3s ease}',
     '.m2s-x{position:absolute;right:28px;top:calc(16px + env(safe-area-inset-top,0px));font-size:11px;color:' + INK + '}',
