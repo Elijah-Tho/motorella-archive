@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.53/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.54/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.53/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.54/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -2321,18 +2321,28 @@
     // on a phone the first few pixels say whether this is a turn or a scroll of the page, and a turn stays a turn.
     // (half a turn is a swipe of about 300 pixels with a mouse, about half the width of a phone)
     function per() { return Math.PI / Math.min(300, (size || 400) * 0.55); }
-    function grab(id, x, t) { held = { id: id, x: x, a: a, from: a, v: 0, t: t }; hit.classList.add('is-held'); kick(); }
+    function grab(id, x, t) { held = { id: id, x: x, a: a, from: a, face: Math.round(goal / Math.PI), v: 0, t: t }; hit.classList.add('is-held'); kick(); }
     function pull(x, t) {
       var m = (x - held.x) * per(), dt = Math.max(4, t - held.t);
       held.x = x; held.t = t; held.a += m; held.v = held.v * 0.6 + m / dt * 0.4;
       goal = held.a; mark();
     }
-    // let go, it carries on with the swipe and settles on the front or the back, whichever it is nearer
+    // let go, it carries on at the first version's strength, however little the hand had to move to turn it: one swipe
+    // turns it over once, to the next side and no further, and a short quick one is enough. Only a hand that has taken it
+    // more than right round goes on from there
     function drop(t) {
       if (!held) return;
-      var s = t - held.t > 90 ? 0 : Math.max(-0.03, Math.min(0.03, held.v));
-      goal = Math.round((held.a + Math.max(-2.4, Math.min(2.4, s * 240))) / Math.PI) * Math.PI;
-      a = held.a; v = s; held = null;
+      var P = Math.PI, s = t - held.t > 90 ? 0 : Math.max(-0.03, Math.min(0.03, held.v)), way = s < 0 ? -1 : 1;
+      var by = held.a - held.from, k = 3.6 / (size || 400) / per();
+      var n = Math.round((held.a + Math.max(-2.4, Math.min(2.4, s * k * 240))) / P);
+      if (Math.abs(by) < P * 1.3) {
+        n = Math.max(held.face - 1, Math.min(held.face + 1, n));
+        if (n === held.face && Math.abs(s) > per() * 0.35 && by * way > 0.2) n += way;
+      }
+      goal = n * P;
+      a = held.a;
+      v = way * Math.min(Math.abs(s), Math.abs(goal - a) * 0.0036 + 0.0016);
+      held = null;
       hit.classList.remove('is-held');
       mark(); kick();
     }
