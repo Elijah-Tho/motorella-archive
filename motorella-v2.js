@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.50/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.51/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.50/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.51/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -2306,9 +2306,9 @@
       var dt = Math.min(34, last ? t - last : 16), q;
       last = t;
       if (held) { a = held.a; v = held.v; }
-      else for (q = 0; q < 4; q++) { v += ((goal - a) * 0.00007 - v * 0.0145) * dt / 4; a += v * dt / 4; }   // (settles without swinging past)
+      else for (q = 0; q < 4; q++) { v += ((goal - a) * 0.00022 - v * 0.0275) * dt / 4; a += v * dt / 4; }   // (settles without swinging past)
       A[0] = a;
-      for (q = 1; q < N; q++) A[q] = A[q - 1] + (A[q] - A[q - 1]) * Math.exp(-dt / (held ? 4 : 9));   // (close behind the hand; looser once let go)
+      for (q = 1; q < N; q++) A[q] = A[q - 1] + (A[q] - A[q - 1]) * Math.exp(-dt / (held ? 1.6 : 4.5));   // (close behind the hand; looser once let go)
       if (!held && Math.abs(goal - a) < 0.0006 && Math.abs(v) < 0.00002 && Math.abs(A[N - 1] - a) < 0.0006) { for (q = 0; q < N; q++) A[q] = a = goal; v = 0; last = 0; draw(); return; }
       draw();
       raf = requestAnimationFrame(step);
@@ -2323,15 +2323,16 @@
     });
     hit.addEventListener('pointermove', function (e) {
       if (!held || e.pointerId !== held.id) return;
-      var m = (e.clientX - held.x) / (size || 1) * 4, dt = Math.max(4, e.timeStamp - held.t);
-      held.x = e.clientX; held.t = e.timeStamp; held.a += m; held.v = held.v * 0.6 + m / dt * 0.4;
+      // (a short swipe is half a turn: about 200 pixels with a mouse, less on a phone)
+      var m = (e.clientX - held.x) * Math.PI / Math.min(200, (size || 400) * 0.4), dt = Math.max(4, e.timeStamp - held.t);
+      held.x = e.clientX; held.t = e.timeStamp; held.a += m; held.v = held.v * 0.45 + m / dt * 0.55;
     });
     ['pointerup', 'pointercancel'].forEach(function (n) {
       hit.addEventListener(n, function (e) {
         if (!held || e.pointerId !== held.id) return;
-        var s = e.timeStamp - held.t > 90 ? 0 : Math.max(-0.03, Math.min(0.03, held.v));
+        var s = e.timeStamp - held.t > 80 ? 0 : Math.max(-0.06, Math.min(0.06, held.v));
         // (it carries on a little with the swipe and stays there; close to the front or the back, it comes to rest on it)
-        var to = held.a + Math.max(-2.2, Math.min(2.2, s * 190)), face = Math.round(to / Math.PI) * Math.PI;
+        var to = held.a + Math.max(-6.3, Math.min(6.3, s * 115)), face = Math.round(to / Math.PI) * Math.PI;
         goal = Math.abs(to - face) < 0.62 ? face : to;
         a = held.a; v = s; held = null;
         hit.classList.remove('is-held');
