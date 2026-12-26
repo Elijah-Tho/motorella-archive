@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.46/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.47/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.46/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.47/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -203,6 +203,17 @@
     // (the products come in one by one, blurred and fading, once the page is showing: see reveal())
     'html.m2.mh-shop .product-card:not(.m2-in){opacity:0!important;-webkit-filter:blur(12px)!important;filter:blur(12px)!important;transform:translateY(-28px)!important}',
     'html.m2.mh-shop .product-card{transition:opacity 450ms ease,filter 450ms ease,transform 450ms ease}',
+    // (not in yet: hidden at once, with no fade of its own, so nothing shows before its turn)
+    'html.m2.mh-shop .product-card:not(.m2-in){transition:none!important;animation:none!important}',
+    // (while a filter is choosing: the page's own all-out, all-in fade stands aside and glide() moves the products)
+    'html.m2.m2-glide.mh-shop .product-card.m2-in{opacity:1!important;-webkit-filter:none!important;filter:none!important;transform:none!important;transition:none!important;animation:none!important}',
+    'html.m2.mh-shop .product-card.m2-gone{visibility:hidden!important}',
+    '.m2-ghost{position:fixed;z-index:1;margin:0;pointer-events:none}.m2-ghost img{position:absolute;margin:0;max-width:none}',
+    // (the count: each figure on its own reel)
+    '.m2-odo{display:inline-flex;height:var(--m2-lh,20px);overflow:hidden;vertical-align:top;font-variant-numeric:tabular-nums}',
+    '.m2-odo-c{display:block;overflow:hidden;width:.5562em;transition:width .5s cubic-bezier(.2,.75,.15,1),opacity .4s ease}.m2-odo-c.is-none{width:0;opacity:0}',
+    '.m2-odo-r{display:block;transition:transform .9s cubic-bezier(.2,.75,.15,1)}.m2-odo-r i{display:block;height:var(--m2-lh,20px);font-style:normal}',
+    '.m2-odo-t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}',
     // (the cart reminder, on a computer: smaller, its right edge under the cart's)
     'html.m2 .mh-note{background:rgba(246,246,247,.5)!important;box-shadow:none!important}',
     '@media (min-width:' + (NARROW + 1) + 'px){',
@@ -1002,11 +1013,14 @@
       return w;
     }
     function setLine(n) {
-      line = n;
+      glide(function () { line = n; lineNow(); }, 'line');
+      count();
+      syncUrl();
+      if (window.scrollY > 0 && !narrow()) window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    }
+    function lineNow() {
       lineSets.forEach(function (bs) { bs.forEach(function (x) { x.b.classList.toggle('is-on', x.n === line); x.b.setAttribute('aria-pressed', x.n === line ? 'true' : 'false'); }); });
       cards().forEach(function (c) { c.classList.toggle('m2-off', !!line && lineOf(c) !== line); });
-      count();
-      if (window.scrollY > 0 && !narrow()) window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
     }
     function cap(t) { t = norm(t); return t ? t.charAt(0).toUpperCase() + t.slice(1).toLowerCase() : ''; }
     function words() {
@@ -1123,7 +1137,7 @@
     // version ran while the page was still hidden, so it went unseen: this one starts once the page is showing.
     (function reveal() {
       var list = cards();
-      if (!('IntersectionObserver' in window) || reduce) { list.forEach(function (c) { c.classList.add('m2-in'); }); return; }
+      if (!('IntersectionObserver' in window) || reduce) { list.forEach(function (c) { c.classList.add('m2-in'); }); setTimeout(function () { opened = true; count(); }, 0); return; }
       var queue = [], timer = 0, io;
       function flush() {
         timer = 0;
@@ -1149,20 +1163,142 @@
           });
         }, 4000);
       }
+      // (and once the filter in the address, if there is one, has taken: a page refreshed with a filter on used to start
+      // showing every product and then change its mind)
       (function wait(n) {
         var op = parseFloat(getComputedStyle(document.body).opacity);
-        if (op > 0.98 || n > 70) return setTimeout(begin, 60);
+        if ((op > 0.98 && settled()) || n > 70) { opened = true; return setTimeout(function () { count(); begin(); }, 40); }
         setTimeout(function () { wait(n + 1); }, 50);
       })(0);
     })();
 
-    var none = null;
+    // ---- what the filter asks for, card by card (the page's own script does the hiding, a moment after)
+    function fits(c) {
+      if (line && lineOf(c) !== line) return false;
+      var ty = stateOf('type'), co = stateOf('color');
+      if (ty && norm(c.getAttribute('data-product-type')) !== values('data-product-type')[ty - 1]) return false;
+      var v = norm(c.getAttribute('data-product-color'));
+      if (colOver) return (v.toLowerCase() === 'gray' ? 'grey' : v.toLowerCase()) === colOver;
+      return !co || v === values('data-product-color')[co - 1];
+    }
+    function on(c) { return getComputedStyle(c).display !== 'none'; }
+    function settled() {
+      if (!arrived) return false;
+      var cw = stateOf('viewer') === 2;   // (colourways: one card per product, whichever the page keeps)
+      return cards().every(function (c) { var o = on(c); return (cw ? !o || fits(c) : o === fits(c)) && !(o && c.classList.contains('mtla-fade-out')); });
+    }
+
+    // ---- a filter chosen: what leaves blurs away where it stands, what stays glides to its new place, what arrives
+    // comes in from a blur. A change of view goes across the page as a wave, each picture turning into the next.
+    var run = 0, EASE = 'cubic-bezier(.2,.75,.15,1)';
+    function sees(r) { return r.width && r.bottom > -40 && r.top < innerHeight + 40; }
+    function ghost(c, r, wait) {
+      var im = c.querySelector('.product-image'), ir = r.im;
+      if (!im || !ir.width) return;
+      var cs = getComputedStyle(im);
+      var g = el('div', 'm2-ghost', document.body), k = el('img', '', g);
+      g.setAttribute('aria-hidden', 'true');
+      g.style.cssText = 'left:' + ir.left + 'px;top:' + ir.top + 'px;width:' + ir.width + 'px;height:' + ir.height + 'px';
+      k.alt = '';
+      k.src = im.currentSrc || im.src;
+      k.style.cssText = 'left:0;top:0;width:100%;height:100%;object-fit:' + cs.objectFit + ';object-position:' + cs.objectPosition;
+      var a = g.animate([{ opacity: 1, filter: 'blur(0px)', scale: 1 }, { opacity: 0, filter: 'blur(14px)', scale: 0.97 }], { duration: 420, delay: wait, easing: 'ease', fill: 'both' });
+      a.onfinish = a.oncancel = function () { g.remove(); };
+      setTimeout(function () { g.remove(); }, 1600);
+    }
+    function comeIn(c, wait) {
+      var im = c.querySelector('.product-image');
+      if (!im) return;
+      var go = function () { im.animate([{ opacity: 0, filter: 'blur(14px)', scale: 0.95 }, { opacity: 1, filter: 'blur(0px)', scale: 1 }], { duration: 620, delay: wait, easing: EASE, fill: 'backwards', id: 'm2g' }); c.classList.remove('m2-gone'); };
+      if (im.complete || !im.decode) go(); else { var done = false, once = function () { if (!done) { done = true; go(); } }; im.decode().then(once, once); setTimeout(once, 900); }
+    }
+    function glide(change, kind) {
+      if (reduce || !grid.animate || !opened || document.documentElement.classList.contains('m2-pmode')) { change(); return; }
+      var me = ++run, h = document.documentElement, from = new Map(), t0 = performance.now(), wave = kind === 'viewer';
+      cards().forEach(function (c) { if (!on(c) || c.classList.contains('m2-gone')) return; var r = c.getBoundingClientRect(), im = c.querySelector('.product-image'); from.set(c, { left: r.left, top: r.top, bottom: r.bottom, width: r.width, height: r.height, im: im ? im.getBoundingClientRect() : r }); });
+      window.__m2glide = true;
+      h.classList.add('m2-glide');
+      change();
+      var lead = [], x0 = Infinity, y0 = Infinity;
+      from.forEach(function (r, c) { if (sees(r) && c.classList.contains('m2-in')) { lead.push(c); x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); } });
+      function step(r) { return ((r.left - x0) / (r.width || 1) + (r.top - y0) / (r.height || 1) * 1.4) * 42; }
+      cards().forEach(function (c) {
+        var stays = from.has(c) && fits(c);
+        if (stays && !wave) return;
+        // (its picture is copied where it stood before the card itself steps out)
+        if (from.has(c) && lead.indexOf(c) >= 0) ghost(c, from.get(c), wave ? step(from.get(c)) : Math.random() * 70);
+        c.classList.add('m2-gone');
+      });
+      (function wait() {
+        if (me !== run) return;
+        var busy = cards().some(function (c) { return on(c) && c.classList.contains('mtla-fade-out'); });
+        if (busy && performance.now() - t0 < 700) { requestAnimationFrame(wait); return; }
+        if (narrow() && grid.getBoundingClientRect().top < 0) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        var past = performance.now() - t0, k = 0;
+        cards().forEach(function (c) {
+          if (!on(c)) { c.classList.remove('m2-gone'); return; }
+          var r0 = from.get(c), was = c.classList.contains('m2-gone');
+          c.getAnimations().forEach(function (a) { if (a.id === 'm2g') a.cancel(); });
+          var r = c.getBoundingClientRect(), i = k++;
+          if (!was) {
+            var dx = r0 ? r0.left - r.left : 0, dy = r0 ? r0.top - r.top : 0;
+            if (r0 && (sees(r) || sees(r0)) && Math.abs(dx) + Math.abs(dy) > 1) {
+              c.classList.add('m2-in');
+              c.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0px 0px' }], { duration: 780, delay: Math.min(230, Math.hypot(dx, dy) * 0.05 + i * 7), easing: EASE, fill: 'backwards', id: 'm2g' });
+            }
+            return;
+          }
+          if (!sees(r)) { c.classList.remove('m2-gone'); return; }
+          c.classList.add('m2-in');
+          comeIn(c, wave && r0 ? Math.max(0, step(r) + 150 - past) : 90 + Math.random() * 190);
+        });
+        count();
+        setTimeout(function () { if (me === run) { h.classList.remove('m2-glide'); window.__m2glide = false; } }, 1250);
+      })();
+    }
+
+    // ---- the count: its figures roll to the new number
+    function tick(ce, n) {
+      if (ce.__m2n === n && ce.querySelector('.m2-odo')) return;
+      var o = ce.querySelector('.m2-odo'), old = ce.__m2n || 0, len = Math.max(2, String(n).length), i;
+      if (!o || ce.__m2c.length < len) {
+        ce.textContent = '';
+        ce.style.setProperty('--m2-lh', parseFloat(getComputedStyle(ce).lineHeight) + 'px');
+        o = el('span', 'm2-odo', ce);
+        o.setAttribute('aria-hidden', 'true');
+        el('span', 'm2-odo-t', ce);
+        ce.__m2c = [];
+        for (i = 0; i < len; i++) {
+          var c = el('span', 'm2-odo-c', o), r = el('span', 'm2-odo-r', c);
+          for (var d = 0; d < 10; d++) el('i', '', r, String(d));
+          ce.__m2c.push({ c: c, r: r });
+        }
+        set(old);
+        void o.offsetWidth;
+      }
+      function set(v) {
+        var s = String(v), L = ce.__m2c.length;
+        while (s.length < L) s = '0' + s;
+        var lead = true;
+        ce.__m2c.forEach(function (x, j) {
+          if (s[j] !== '0' || j === L - 1) lead = false;
+          x.c.classList.toggle('is-none', lead);
+          x.r.style.transform = 'translateY(-' + (+s[j]) * 10 + '%)';
+          x.r.style.transitionDuration = 0.75 + j * 0.2 + 's';
+        });
+      }
+      ce.__m2n = n;
+      ce.lastChild.textContent = String(n);
+      set(n);
+    }
+
+    var none = null, opened = false, arrived = false;
     function count() {
       words();
       arrows();
       var n = cards().filter(function (c) { return c.style.display !== 'none' && !c.classList.contains('m2-off') && !c.classList.contains('m2-offc'); }).length;
       var ce = document.querySelector('[data-product-count]') || document.querySelector('.text-block-5');
-      if (ce && ce.textContent !== String(n)) ce.textContent = n;
+      if (ce && opened) { if (reduce) { if (ce.textContent !== String(n)) ce.textContent = n; } else tick(ce, n); }
       if (!none) none = el('div', 'm2-none', null, 'No products here yet');
       if (!n) { if (none.parentNode !== grid) grid.appendChild(none); }
       else if (none.parentNode) none.parentNode.removeChild(none);
@@ -1205,6 +1341,27 @@
       });
       count();
     }
+    // (a colour the shop has goes through the page's own filter; any other simply shows that nothing is there yet)
+    function colourTo(key) {
+      var at = key ? values('data-product-color').map(function (v) { return v.toLowerCase() === 'gray' ? 'grey' : v.toLowerCase(); }).indexOf(key) : -1;
+      if (!key || at >= 0) { setColOver(''); want('color', at + 1); }
+      else { want('color', 0); setColOver(key); }
+    }
+    // the view, the colour and the line are kept in the address with the type, so a refresh comes back to the same products
+    function syncUrl() {
+      var u = new URL(location.href), co = stateOf('color'), v = stateOf('viewer');
+      var c = colOver || (co ? values('data-product-color')[co - 1].toLowerCase() : '');
+      [['colour', c], ['view', ['', 'body', 'colourways'][v] || ''], ['line', line]].forEach(function (x) { if (x[1]) u.searchParams.set(x[0], x[1]); else u.searchParams.delete(x[0]); });
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    }
+    function fromUrl() {
+      var q = new URLSearchParams(location.search), t = q.get('type'), i;
+      if (t && (i = values('data-product-type').map(function (v) { return v.toLowerCase(); }).indexOf(t.toLowerCase())) >= 0) want('type', i + 1);
+      if ((i = ['', 'body', 'colourways'].indexOf(q.get('view') || '')) > 0) want('viewer', i);
+      if (q.get('colour')) colourTo(q.get('colour').toLowerCase());
+      if (/^(motorella|nullwrk)$/.test(q.get('line') || '')) { line = q.get('line'); lineNow(); }
+      arrived = true;
+    }
     var fsets = [];
     function filterUI(parent) {
       var w = el('div', 'm2-filter', parent);
@@ -1236,12 +1393,9 @@
           el('span', '', o, label);
           o.addEventListener('click', function (e) {
             e.stopPropagation();
-            if (isCol) {
-              var key = i ? label.toLowerCase() : '';
-              var at = key ? have.indexOf(key) : -1;
-              if (!key || at >= 0) { setColOver(''); want('color', at + 1); }
-              else { want('color', 0); setColOver(key); }
-            } else want(g[1], i);
+            if (o.classList.contains('is-on')) return;
+            glide(function () { if (isCol) colourTo(i ? label.toLowerCase() : ''); else want(g[1], i); }, g[1]);
+            syncUrl();
             // the page swaps the cards a moment later: read every state back once it has
             setTimeout(syncFilter, 30);
             setTimeout(function () { syncFilter(); count(); }, 260);
@@ -1261,9 +1415,12 @@
       var reset = set.reset = btn('m2-freset', foot, 'Reset all');
       reset.addEventListener('click', function (e) {
         e.stopPropagation();
-        ['viewer', 'type', 'color'].forEach(function (r) { want(r, 0); });
-        setColOver('');
+        glide(function () {
+          ['viewer', 'type', 'color'].forEach(function (r) { want(r, 0); });
+          setColOver('');
+        }, stateOf('viewer') ? 'viewer' : 'reset');
         syncTypeUrl('');
+        syncUrl();
         setTimeout(syncFilter, 30);
         setTimeout(function () { syncFilter(); count(); }, 260);
       });
@@ -1325,7 +1482,7 @@
     filterUI(strip);
     grid.parentNode.insertBefore(strip, grid);
     (function wait(n) {
-      if (dot('type') || n > 40) { syncFilter(); count(); return; }
+      if (dot('type') || n > 40) { fromUrl(); syncFilter(); count(); setTimeout(syncFilter, 300); return; }
       setTimeout(function () { wait(n + 1); }, 100);
     })(0);
     if ('MutationObserver' in window) {
@@ -1731,7 +1888,7 @@
     '.m2s-f form > label,.m2s-f form > input.m2s-h{display:none!important}',
     // (Webflow's spam check, empty unless it has to ask something, sits under the box)
     '.m2s-f.has-ask form{overflow:visible}.m2s-f form > div{position:absolute;left:50%;top:calc(100% + 60px);transform:translateX(-50%);z-index:6;margin:0}',
-    '.m2s-f input.m2s-e{flex:1 1 auto;min-width:0;width:auto;height:26px;margin:0;padding:0 12px;border:0;border-radius:0;background:transparent;box-shadow:none;color:#3d3d40;font:inherit;letter-spacing:.12em;',
+    '.m2s-f input.m2s-e{-webkit-user-select:text;user-select:text;touch-action:manipulation;flex:1 1 auto;min-width:0;width:auto;height:26px;margin:0;padding:0 12px;border:0;border-radius:0;background:transparent;box-shadow:none;color:#3d3d40;font:inherit;letter-spacing:.12em;',
     '  text-transform:uppercase;text-align:center;line-height:normal;outline:none;-webkit-appearance:none;appearance:none}',
     '.m2s-f input.m2s-e:-webkit-autofill{-webkit-text-fill-color:#3d3d40;transition:background-color 999999s ease-in-out 0s;caret-color:#3d3d40}',
     '.m2s-f input.m2s-e::placeholder{color:#77777a;letter-spacing:.16em;opacity:1;transition:opacity .25s ease}',
@@ -1754,7 +1911,7 @@
     '.m2s-x{position:absolute;right:28px;top:calc(16px + env(safe-area-inset-top,0px));font-size:11px;color:' + INK + '}',
     '@media (any-hover:hover){.m2s-z button:hover,.m2s-v:hover{color:' + INK + '}.m2s-v:hover,.m2s-x:hover{text-decoration:underline}}',
     '.m2s.is-sent .m2s-z,.m2s.is-sent .m2s-v{opacity:0;pointer-events:none}',
-    '@media (max-width:' + NARROW + 'px){.m2s-x{right:20px}.m2s-z button{line-height:28px;padding:0 3px}.m2s.is-typing{align-items:flex-start;padding-top:24vh}}',
+    '@media (max-width:' + NARROW + 'px){.m2s-x{right:20px}.m2s-z button{line-height:28px;padding:0 3px}}',
     '@media (prefers-reduced-motion:reduce){.m2s,.m2s-in{transition-duration:.01s!important}}'
   ].join('');
   var notify = (function () {
@@ -1811,11 +1968,27 @@
       }
       if (fail) fail.innerHTML = '<div>Could not send — try again</div>';
       document.body.appendChild(box);
-      box.addEventListener('click', function (e) { if (!inn.contains(e.target)) close(); });
+      // (only a tap that also began outside closes it: on a phone, tapping the email box used to move the window as the
+      // keyboard came up, the end of the tap then fell outside it and shut it again before anything could be typed)
+      var out = false;
+      ['pointerdown', 'mousedown', 'touchstart'].forEach(function (n) { box.addEventListener(n, function (e) { if (n !== 'mousedown' || !window.PointerEvent) out = !inn.contains(e.target); }, { passive: true, capture: true }); });
+      box.addEventListener('click', function (e) { if (out && !inn.contains(e.target)) close(); });
+      // (a tap anywhere on the box's own frame goes into it)
+      form.addEventListener('click', function (e) { if (e.target === form) mail.focus({ preventScroll: true }); });
+      // (with the keyboard up the window keeps to the part of the screen still in sight, its middle and all)
+      if (window.visualViewport) {
+        var vvp = window.visualViewport, fit = function () {
+          if (!narrow() || !box.classList.contains('is-open')) return;
+          var up = window.innerHeight - vvp.height > 80 && vvp.scale < 1.05;
+          box.style.height = up ? vvp.height + 'px' : '';
+          box.style.top = up ? vvp.offsetTop + 'px' : '';
+          box.style.bottom = up ? 'auto' : '';
+        };
+        vvp.addEventListener('resize', fit);
+        vvp.addEventListener('scroll', fit);
+      }
       // (the page behind stays where it is)
       ['wheel', 'touchmove'].forEach(function (n) { box.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
-      mail.addEventListener('focus', function () { if (narrow()) box.classList.add('is-typing'); });
-      mail.addEventListener('blur', function () { box.classList.remove('is-typing'); });
       document.addEventListener('keydown', function (e) {
         if (!box.classList.contains('is-open')) return;
         if (e.key === 'Escape') { e.stopPropagation(); close(); return; }
@@ -1871,7 +2044,8 @@
     function close() {
       if (!box) return;
       clearTimeout(shut);
-      box.classList.remove('is-open', 'is-typing');
+      box.classList.remove('is-open');
+      box.style.height = box.style.top = box.style.bottom = '';
       if (box.contains(document.activeElement)) document.activeElement.blur();
       if (was && was.focus && was !== document.body) try { was.focus({ preventScroll: true }); } catch (e) {}
     }
@@ -1899,6 +2073,16 @@
     '[data-product-page] [data-p=photo] img.is-in,[data-product-page] [data-p=other] img.is-in{opacity:1;filter:none}',
     '[data-product-page] [data-p=other]{cursor:pointer}',
     '[data-product-page].is-loading [data-p]{visibility:hidden}',
+    // (the piece turned by hand: a canvas laid exactly over its photo, FRONT and BACK under it, and in the rail a square
+    // half full, half pale)
+    '[data-product-page] .m2-turn{position:relative}.m2-turn canvas{position:absolute;pointer-events:none;max-width:none;opacity:0}.m2-turn.is-live canvas{opacity:1}',
+    '[data-product-page] [data-p=photo].m2-turn.is-live img{visibility:hidden}',
+    '.m2-turn-hit{position:absolute;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.m2-turn-hit.is-held{cursor:grabbing}',
+    '.m2-turn-w{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:18px;font:400 9.5px/14px ' + F + ';text-transform:uppercase;pointer-events:none;opacity:0;transition:opacity .4s ease}.m2-turn.is-live .m2-turn-w{opacity:1}',
+    '.m2-turn-w button{pointer-events:auto;padding:0;margin:0;background:none;border:0;cursor:pointer;font:inherit;text-transform:inherit;color:#8c8c8c;text-underline-offset:2px;text-decoration-thickness:1px;transition:color .25s ease}.m2-turn-w button.is-on{color:' + INK + ';text-decoration:underline}',
+    '@media (any-hover:hover){.m2-turn-w button:hover{color:' + INK + '}}',
+    '[data-product-page] [data-p=dot].m2-turn-dot{background-image:linear-gradient(135deg,transparent 50%,rgba(255,255,255,.7) 50%)}',
+    '@media (max-width:767px){[data-product-page] .m2-turn{overflow:hidden;overflow:clip}.m2-turn-w{line-height:28px}}',
     '@media (min-width:768px){[data-product-page] [data-p=dots].is-gone{opacity:0;pointer-events:none}}',
     '@media (max-width:767px){[data-product-page] [data-p=photos]{scroll-snap-type:x mandatory;scrollbar-width:none}[data-product-page] [data-p=photos]::-webkit-scrollbar{display:none}[data-product-page] [data-p=photo]{scroll-snap-align:center;scroll-snap-stop:always}[data-product-page] [data-p=add]:hover{text-decoration:none}}'
   ].join('');
@@ -1932,6 +2116,7 @@
       collection: norm(c.getAttribute('data-product-collection')) || 'Collection 01',
       price: text('.product-price', 'data-product-price'), desc: desc, flat: flat,
       imgs: [c.getAttribute('data-product-image-model'), flat, c.getAttribute('data-product-image-alt')].filter(function (u, i, a) { return u && a.indexOf(u) === i; }),
+      back: c.getAttribute('data-product-image-alt') || '',
       sizes: [].map.call(c.querySelectorAll('[data-size]'), function (s) {
         var n = parseInt(s.getAttribute('data-stock') || '', 10);
         return { code: s.getAttribute('data-size'), label: norm(s.textContent) || s.getAttribute('data-size'),
@@ -1942,6 +2127,189 @@
       chart: c.getAttribute('data-size-chart') || '', note: c.getAttribute('data-size-note') || '',
       slug: slugify(title + (color ? '-' + color : ''))
     };
+  }
+
+  // ---- a piece turned over by hand: its front and back photos, each given a little depth from its own outline, turned
+  // together and twisted (the top leads, the rest follows). It works out everything from the two photos, so any product
+  // with a flat photo and a back photo has it. Nothing is drawn unless it is in sight and moving.
+  var turnOk = null;
+  function turnable() {
+    if (turnOk == null) { try { var c = document.createElement('canvas').getContext('webgl2'); turnOk = !!c; if (c) { var x = c.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } } catch (e) { turnOk = false; } }
+    return turnOk;
+  }
+  function turnOver(f, d) {
+    var N = 24, M = 100, K = 1.36, dead = false, g = null, U = {}, raf = 0, last = 0, seen = false, size = 0, need = 2, tex = [];
+    var A = [], a = 0, v = 0, goal = 0, held = null, io = null, i;
+    for (i = 0; i < N; i++) A.push(0);
+    f.classList.add('m2-turn');
+    var img = f.querySelector('img');
+    img.removeAttribute('srcset');
+    img.removeAttribute('sizes');
+    img.loading = 'lazy';
+    img.alt = d.title + ' — turn it over';
+    img.onload = function () { img.classList.add('is-in'); place(); };
+    img.src = d.flat;
+    var cv = el('canvas', '', f), hit = el('div', 'm2-turn-hit', f), w = el('div', 'm2-turn-w', f);
+    var bs = ['Front', 'Back'].map(function (n, k) { var b = btn('', w, n); b.addEventListener('click', function () { if (side() !== k) goal += Math.PI * (k ? 1 : -1); mark(); kick(); }); return b; });
+    function side() { return ((Math.round(goal / Math.PI) % 2) + 2) % 2; }
+    function mark() { bs.forEach(function (b, k) { b.classList.toggle('is-on', k === side()); b.setAttribute('aria-pressed', k === side() ? 'true' : 'false'); }); }
+    mark();
+    // over the photo exactly: the photo's square inside its box
+    function place() {
+      if (dead) return;
+      var W = img.offsetWidth, H = img.offsetHeight, s = Math.min(W, H);
+      if (!s) return;
+      var cx = img.offsetLeft + W / 2, cy = img.offsetTop + H / 2, c = s * K, nar = narrow(), hw = nar ? Math.min(s, f.clientWidth) * 0.66 : s;
+      size = s;
+      cv.style.cssText = 'left:' + (cx - c / 2) + 'px;top:' + (cy - c / 2) + 'px;width:' + c + 'px;height:' + c + 'px';
+      hit.style.cssText = 'left:' + (cx - hw / 2) + 'px;top:' + (cy - s / 2) + 'px;width:' + hw + 'px;height:' + s + 'px';
+      w.style.top = Math.min(f.clientHeight - 30, cy + s / 2 + (nar ? 2 : 16)) + 'px';
+      if (g) { var q = Math.round(c * Math.min(2, window.devicePixelRatio || 1)); if (cv.width !== q) { cv.width = cv.height = q; g.viewport(0, 0, q, q); } draw(); }
+    }
+    // how far each point stands off the middle: rounded from its distance to the outline
+    function relief(im) {
+      var n = 220, c = document.createElement('canvas'), x, p, D = new Float32Array(n * n), i, j, k, t;
+      c.width = c.height = n;
+      x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(im, 0, 0, n, n);
+      p = x.getImageData(0, 0, n, n);
+      function at(i, j) { return i < 0 || j < 0 || i >= n || j >= n ? 0 : D[j * n + i]; }
+      for (k = 0; k < n * n; k++) D[k] = p.data[k * 4 + 3] > 127 ? 999 : 0;
+      for (j = 0; j < n; j++) for (i = 0; i < n; i++) if (D[j * n + i]) D[j * n + i] = Math.min(D[j * n + i], at(i - 1, j) + 1, at(i, j - 1) + 1, at(i - 1, j - 1) + 1.41, at(i + 1, j - 1) + 1.41);
+      for (j = n - 1; j >= 0; j--) for (i = n - 1; i >= 0; i--) if (D[j * n + i]) D[j * n + i] = Math.min(D[j * n + i], at(i + 1, j) + 1, at(i, j + 1) + 1, at(i + 1, j + 1) + 1.41, at(i - 1, j + 1) + 1.41);
+      for (k = 0; k < n * n; k++) { t = 1 - Math.min(1, D[k] / (n * 0.1)); D[k] = Math.sqrt(Math.max(0, 1 - t * t)); }
+      // (softened: three passes each way)
+      var B = new Float32Array(n * n), r = 4;
+      for (var pass = 0; pass < 6; pass++) {
+        var h = pass % 2 === 0;
+        for (j = 0; j < n; j++) {
+          var sum = 0, q;
+          for (q = -r; q <= r; q++) sum += q < 0 ? 0 : (h ? D[j * n + q] : D[q * n + j]);
+          for (i = 0; i < n; i++) {
+            B[h ? j * n + i : i * n + j] = sum / (2 * r + 1);
+            sum += (i + r + 1 < n ? (h ? D[j * n + i + r + 1] : D[(i + r + 1) * n + j]) : 0) - (i - r >= 0 ? (h ? D[j * n + i - r] : D[(i - r) * n + j]) : 0);
+          }
+        }
+        var s = D; D = B; B = s;
+      }
+      for (k = 0; k < n * n; k++) { p.data[k * 4] = p.data[k * 4 + 1] = p.data[k * 4 + 2] = D[k] * 255; p.data[k * 4 + 3] = 255; }
+      x.putImageData(p, 0, 0);
+      return c;
+    }
+    function start() {
+      if (g || dead) return;
+      g = cv.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
+      if (!g) return;
+      function sh(t, s) { var o = g.createShader(t); g.shaderSource(o, '#version 300 es\nprecision highp float;precision highp int;\n' + s); g.compileShader(o); return o; }
+      var pr = g.createProgram();
+      g.attachShader(pr, sh(g.VERTEX_SHADER, 'in vec2 p;uniform float A[' + N + '],bk;uniform sampler2D hz;out vec2 u;out float aw;out vec3 q;void main(){u=p;float z=textureLod(hz,p,0.).r;vec2 x=vec2((p.x-.5)*2.,(.5-p.y)*2.);if(bk>.5)x.x=-x.x;float d=(z*.15+.004)*(bk>.5?-1.:1.);' +
+        // (the top leads; what is lower, and what is further out, follows)
+        'float k=clamp(p.y*.72+abs(x.x)*.34,0.,.999)*' + (N - 1) + '.;int i=int(k);float t=mix(A[i],A[i+1],fract(k)),c=cos(t),s=sin(t),f=c*(bk>.5?-1.:1.);' +
+        // (the side turned away draws in behind the other and goes)
+        'aw=f<0.?1.-smoothstep(.02,.30,-f):1.;x.x*=f<0.?1.-.62*smoothstep(0.,.35,-f):1.;vec3 w=vec3(x.x*c+d*s,x.y,-x.x*s+d*c);q=w;float e=3.25/(3.4-w.z);gl_Position=vec4(w.xy*e/' + K.toFixed(2) + ',-w.z*.3,1.);}'));
+      g.attachShader(pr, sh(g.FRAGMENT_SHADER, 'in vec2 u;in float aw;in vec3 q;uniform sampler2D im;out vec4 F;void main(){vec4 c=texture(im,u);if(c.a<.04||aw<.01)discard;float n=abs(normalize(cross(dFdx(q),dFdy(q))).z);vec3 k=c.rgb/max(c.a,.01)*mix(.74,1.,smoothstep(0.,.55,n));float a=clamp((c.a-.5)/max(fwidth(c.a),.0001)+.5,0.,1.)*aw;F=vec4(k*a,a);}'));
+      g.linkProgram(pr);
+      if (!g.getProgramParameter(pr, g.LINK_STATUS)) { g = null; return; }
+      g.useProgram(pr);
+      var V = [], I = [], x, y, o;
+      for (y = 0; y <= M; y++) for (x = 0; x <= M; x++) V.push(x / M, y / M);
+      for (y = 0; y < M; y++) for (x = 0; x < M; x++) { o = y * (M + 1) + x; I.push(o, o + 1, o + M + 1, o + 1, o + M + 2, o + M + 1); }
+      g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+      g.bufferData(g.ARRAY_BUFFER, new Float32Array(V), g.STATIC_DRAW);
+      var l = g.getAttribLocation(pr, 'p');
+      g.enableVertexAttribArray(l);
+      g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
+      g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer());
+      g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), g.STATIC_DRAW);
+      U = { A: g.getUniformLocation(pr, 'A'), bk: g.getUniformLocation(pr, 'bk'), im: g.getUniformLocation(pr, 'im'), hz: g.getUniformLocation(pr, 'hz'), n: I.length };
+      g.enable(g.DEPTH_TEST);
+      g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);
+      function put(k, src, soft) {
+        var t = tex[k] = g.createTexture();
+        g.activeTexture(g.TEXTURE0 + k);
+        g.bindTexture(g.TEXTURE_2D, t);
+        g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+        if (soft) g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+        else { g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); }
+      }
+      [d.flat, d.back].forEach(function (u, k) {
+        // (a photo already kept by the browser without leave to be read is asked for once more under another name)
+        function get(url, again) {
+          var m = new Image();
+          m.crossOrigin = 'anonymous';
+          m.onload = function () {
+            if (dead || !g) return;
+            try { put(k * 2, m); put(k * 2 + 1, relief(m), true); } catch (e) { return; }
+            if (!--need) { place(); f.classList.add('is-live'); seenNow(); }
+          };
+          m.onerror = function () { if (again && !dead) get(url + (url.indexOf('?') < 0 ? '?' : '&') + 'turn=1', false); };
+          m.src = url;
+        }
+        get(u, true);
+      });
+    }
+    function draw() {
+      if (!g || need) return;
+      g.clearColor(0, 0, 0, 0);
+      g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+      g.uniform1fv(U.A, A);
+      for (var k = 0; k < 2; k++) { g.uniform1f(U.bk, k); g.uniform1i(U.im, k * 2); g.uniform1i(U.hz, k * 2 + 1); g.drawElements(g.TRIANGLES, U.n, g.UNSIGNED_SHORT, 0); }
+    }
+    function step(t) {
+      raf = 0;
+      if (dead) return;
+      var dt = Math.min(34, last ? t - last : 16), q;
+      last = t;
+      if (held) { a = held.a; v = held.v; }
+      else for (q = 0; q < 4; q++) { v += ((goal - a) * 0.00003 - v * 0.0062) * dt / 4; a += v * dt / 4; }   // (a loose spring)
+      A[0] = a;
+      for (q = 1; q < N; q++) A[q] = A[q - 1] + (A[q] - A[q - 1]) * Math.exp(-dt / 17);
+      if (!held && Math.abs(goal - a) < 0.0006 && Math.abs(v) < 0.00002 && Math.abs(A[N - 1] - a) < 0.0006) { for (q = 0; q < N; q++) A[q] = a = goal; v = 0; last = 0; draw(); return; }
+      draw();
+      raf = requestAnimationFrame(step);
+    }
+    function kick() { if (!raf && !need) { last = 0; raf = requestAnimationFrame(step); } }
+    hit.addEventListener('pointerdown', function (e) {
+      if (need || (e.pointerType === 'mouse' && e.button)) return;
+      held = { id: e.pointerId, x: e.clientX, a: a, v: 0, t: e.timeStamp };
+      try { hit.setPointerCapture(e.pointerId); } catch (x) {}
+      hit.classList.add('is-held');
+      seen = true;
+      kick();
+    });
+    hit.addEventListener('pointermove', function (e) {
+      if (!held || e.pointerId !== held.id) return;
+      var m = (e.clientX - held.x) / (size || 1) * 3.6, dt = Math.max(4, e.timeStamp - held.t);
+      held.x = e.clientX; held.t = e.timeStamp; held.a += m; held.v = held.v * 0.6 + m / dt * 0.4;
+    });
+    ['pointerup', 'pointercancel'].forEach(function (n) {
+      hit.addEventListener(n, function (e) {
+        if (!held || e.pointerId !== held.id) return;
+        var s = e.timeStamp - held.t > 90 ? 0 : Math.max(-0.03, Math.min(0.03, held.v));
+        goal = Math.round((held.a + Math.max(-2.4, Math.min(2.4, s * 240))) / Math.PI) * Math.PI;
+        a = held.a; v = s; held = null;
+        hit.classList.remove('is-held');
+        mark(); kick();
+      });
+    });
+    // the first time it is in sight it turns over once by itself
+    var near = false, here = false;
+    function seenNow() { if (seen || reduce || need || !here) return; seen = true; setTimeout(function () { if (!dead && !held && goal === 0) { goal = Math.PI; mark(); kick(); } }, 520); }
+    if ('IntersectionObserver' in window) {
+      io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { here = e.intersectionRatio > 0.6; if (e.isIntersecting && !near) { near = true; start(); } if (here) seenNow(); });
+      }, { rootMargin: '60% 60% 60% 60%', threshold: [0, 0.3, 0.61] });
+      io.observe(f);
+      var io2 = new IntersectionObserver(function (es) { es.forEach(function (e) { here = e.intersectionRatio > 0.6; if (here) seenNow(); }); }, { threshold: [0, 0.61] });
+      io2.observe(f);
+    } else start();
+    var ro = 'ResizeObserver' in window ? new ResizeObserver(place) : null;
+    if (ro) { ro.observe(f); ro.observe(img); }
+    return { kill: function () { dead = true; cancelAnimationFrame(raf); if (io) { io.disconnect(); io2.disconnect(); } if (ro) ro.disconnect(); if (g) { var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } } };
   }
 
   function productTemplate(root) {
@@ -1966,7 +2334,7 @@
     });
     var models = { photo: model('photo'), dot: model('dot'), swatch: model('swatch'), size: model('size'), other: model('other') };
     var bar = el('div', 'm2p-bar', document.body);
-    var list = [], cur = null, sel = null, baseTitle = document.title;
+    var list = [], cur = null, sel = null, turn = null, baseTitle = document.title;
     root.classList.add('is-loading');
 
     function setText(k, v, hideEmpty) {
@@ -2018,6 +2386,16 @@
           if (img && i > 1) img.loading = 'lazy';
           shots.push(f);
         });
+        // one more at the end, for a piece with a photo of its front and its back: the piece itself, turned over by hand
+        if (turn) { turn.kill(); turn = null; }
+        if (d.flat && d.back && d.back !== d.flat && turnable()) {
+          var tf = models.photo.cloneNode(true);
+          if (tf.tagName !== 'IMG' && tf.querySelector('img')) {
+            holders.photo.appendChild(tf);
+            shots.push(tf);
+            turn = turnOver(tf, d);
+          }
+        }
       }
       if (holders.dot && models.dot) {
         holders.dot.innerHTML = '';
@@ -2026,6 +2404,7 @@
           b.style.backgroundColor = d.colorHex;
           b.setAttribute('role', 'button');
           b.setAttribute('aria-label', 'Picture ' + (i + 1));
+          if (f.classList.contains('m2-turn')) { b.classList.add('m2-turn-dot'); b.setAttribute('aria-label', 'Turn it over'); b.title = 'Turn it over'; }
           b.addEventListener('click', function () { goShot(i); });
           holders.dot.appendChild(b);
         });

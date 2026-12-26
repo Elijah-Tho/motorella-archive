@@ -1,8 +1,8 @@
 /*!
  * MOTORELLA — site script (header, menus, shop, home)
  * One script for every page. In Webflow: Site settings > Custom code > Footer code:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.46/motorella-site.min.js" defer></script>
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.46/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.47/motorella-site.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.47/motorella-v2.min.js" defer></script>
  *   (motorella-v2.js, the white theme, runs after this one and takes over the header, menus, cart and product pages)
  *
  * - A header on every page: logo, the pages, the cart. Clear over the top of a page; once the page scrolls it turns
@@ -1112,7 +1112,7 @@
       }, Math.max(0, 240 - (Date.now() - t0)));
     }
     document.addEventListener('click', function (e) {
-      if (!mq.matches || !e.target.closest || !e.target.closest('.mtla-dot')) return;
+      if (!mq.matches || window.__m2glide || !e.target.closest || !e.target.closest('.mtla-dot')) return;
       stop();
       gen++;
       t0 = Date.now();
@@ -1175,7 +1175,8 @@
       var t = /[?&]type=([a-z-]+)/.exec(a.getAttribute('href') || '');
       if (a.getAttribute('href') && samePage(a.getAttribute('href'))) a.classList.toggle('is-here', type ? !!(t && t[1] === type) : !t);
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // (on a refresh the page stays where it was)
+    if (!quiet) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function isSoldOut(c) {
     var v = (c.getAttribute('data-sold-out') || '').toLowerCase();
