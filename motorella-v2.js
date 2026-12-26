@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.48/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.49/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.48/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.49/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -1899,11 +1899,13 @@
     // (an iPhone zooms into any box typed in under 16px: there the box is 16px drawn at three fifths)
     '@supports (-webkit-touch-callout:none){.m2s-f input.m2s-e{position:absolute;left:0;top:0;width:calc((100% - 76px) / .6);height:43.4px;font-size:16px;transform:scale(.6);transform-origin:0 0;padding:0 16px}.m2s-f input[type=submit]{margin-left:auto}}',
     // (sent: the box itself never leaves. Its words fade and the tick is drawn in the same frame)
-    '.m2s-f form{display:flex!important}.m2s-f form > input{transition:opacity .25s ease,background-color .25s ease}.m2s.is-sent .m2s-f form > input{opacity:0!important;pointer-events:none}',
+    '.m2s-f form{display:flex!important}.m2s-f form > input{transition:opacity .16s ease,background-color .25s ease}.m2s.is-sent .m2s-f form > input{opacity:0!important;pointer-events:none}',
     '.m2s-f .w-form-done{position:absolute;inset:0;margin:0;padding:0;border:0;background:none;box-sizing:border-box;outline:none!important;box-shadow:none!important;pointer-events:none}',
-    '.m2s-f .w-form-done svg{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;fill:none;stroke:#2aa84a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}',
-    '.m2s-f .w-form-done path{stroke-dasharray:22;stroke-dashoffset:22;animation:m2sTick .5s cubic-bezier(.65,0,.35,1) .22s forwards}',
-    '@keyframes m2sTick{to{stroke-dashoffset:0}}',
+    // (drawn by sliding a little window over the finished tick, which the graphics card does alone: nothing is repainted
+    // under the blur, so it stays smooth while the form is still being sent off)
+    '.m2s-k{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;overflow:hidden;will-change:transform;animation:m2sKa .38s cubic-bezier(.35,.1,.25,1) .06s both}',
+    '.m2s-k svg{display:block;width:16px;height:16px;padding:2px;fill:none;stroke:#2aa84a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;will-change:transform;animation:m2sKb .38s cubic-bezier(.35,.1,.25,1) .06s both}',
+    '@keyframes m2sKa{from{transform:translate3d(-100%,0,0)}to{transform:none}}@keyframes m2sKb{from{transform:translate3d(100%,0,0)}to{transform:none}}',
     '.m2s-f .w-form-fail{position:absolute;left:0;right:0;top:calc(100% + 8px);margin:0;padding:0;background:none;text-align:center;white-space:nowrap;font-size:8.5px;letter-spacing:.16em;color:#b0413e}',
     // the sizes, then the way to the product's page
     '.m2s-z{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin:14px 0 0;transition:opacity .3s ease}',
@@ -1956,7 +1958,7 @@
       done = src.querySelector('.w-form-done');
       var fail = src.querySelector('.w-form-fail');
       if (done) {
-        done.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.4 4.4L19 7.2"/></svg>';
+        done.innerHTML = '<span class="m2s-k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.4 4.4L19 7.2"/></svg></span>';
         done.setAttribute('role', 'status');
         done.setAttribute('aria-label', 'Signed up');
         // sent: the tick alone, then the page comes back
@@ -2039,6 +2041,7 @@
       choose(hit ? hit.label : outs.length === 1 ? outs[0].label : '');
       [].forEach.call(document.querySelectorAll('.mh-tip,.m2h-label'), function (n) { n.classList.remove('is-on'); });
       box.classList.add('is-open');
+      document.documentElement.classList.add('m2-still');   // (nothing drifts behind the blur)
       // (the box shows EMAIL until it is typed in; typing straight away goes into it, see the keys below)
       setTimeout(function () { try { box.focus({ preventScroll: true }); } catch (e) {} }, 60);
       return true;
@@ -2047,6 +2050,7 @@
       if (!box) return;
       clearTimeout(shut);
       box.classList.remove('is-open');
+      document.documentElement.classList.remove('m2-still');
       box.style.height = box.style.top = box.style.bottom = '';
       if (box.contains(document.activeElement)) document.activeElement.blur();
       if (was && was.focus && was !== document.body) try { was.focus({ preventScroll: true }); } catch (e) {}
@@ -2075,15 +2079,13 @@
     '[data-product-page] [data-p=photo] img.is-in,[data-product-page] [data-p=other] img.is-in{opacity:1;filter:none}',
     '[data-product-page] [data-p=other]{cursor:pointer}',
     '[data-product-page].is-loading [data-p]{visibility:hidden}',
-    // (the piece turned by hand: a canvas laid exactly over its photo, FRONT and BACK under it, and in the rail a square
-    // half full, half pale)
+    // (the piece turned by hand: a canvas laid exactly over its photo, FRONT and BACK under it)
     '[data-product-page] .m2-turn{position:relative}.m2-turn canvas{position:absolute;pointer-events:none;max-width:none;opacity:0}.m2-turn.is-live canvas{opacity:1}',
     '[data-product-page] [data-p=photo].m2-turn.is-live img{visibility:hidden}',
     '.m2-turn-hit{position:absolute;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.m2-turn-hit.is-held{cursor:grabbing}',
     '.m2-turn-w{position:absolute;left:0;right:0;display:flex;justify-content:center;gap:18px;font:400 9.5px/14px ' + F + ';text-transform:uppercase;pointer-events:none;opacity:0;transition:opacity .4s ease}.m2-turn.is-live .m2-turn-w{opacity:1}',
     '.m2-turn-w button{pointer-events:auto;padding:0;margin:0;background:none;border:0;cursor:pointer;font:inherit;text-transform:inherit;color:#8c8c8c;text-underline-offset:2px;text-decoration-thickness:1px;transition:color .25s ease}.m2-turn-w button.is-on{color:' + INK + ';text-decoration:underline}',
     '@media (any-hover:hover){.m2-turn-w button:hover{color:' + INK + '}}',
-    '[data-product-page] [data-p=dot].m2-turn-dot{background-image:linear-gradient(135deg,transparent 50%,rgba(255,255,255,.7) 50%)}',
     '@media (max-width:767px){[data-product-page] .m2-turn{overflow:hidden;overflow:clip}.m2-turn-w{line-height:28px}}',
     '@media (min-width:768px){[data-product-page] [data-p=dots].is-gone{opacity:0;pointer-events:none}}',
     '@media (max-width:767px){[data-product-page] [data-p=photos]{scroll-snap-type:x mandatory;scrollbar-width:none}[data-product-page] [data-p=photos]::-webkit-scrollbar{display:none}[data-product-page] [data-p=photo]{scroll-snap-align:center;scroll-snap-stop:always}[data-product-page] [data-p=add]:hover{text-decoration:none}}'
@@ -2140,7 +2142,7 @@
     return turnOk;
   }
   function turnOver(f, d) {
-    var N = 24, M = 100, K = 1.36, dead = false, g = null, U = {}, raf = 0, last = 0, seen = false, size = 0, need = 2, tex = [];
+    var N = 24, M = 100, K = 1.36, dead = false, g = null, U = {}, raf = 0, last = 0, size = 0, need = 2, tex = [];
     var A = [], a = 0, v = 0, goal = 0, held = null, io = null, i;
     for (i = 0; i < N; i++) A.push(0);
     f.classList.add('m2-turn');
@@ -2152,7 +2154,7 @@
     img.onload = function () { img.classList.add('is-in'); place(); };
     img.src = d.flat;
     var cv = el('canvas', '', f), hit = el('div', 'm2-turn-hit', f), w = el('div', 'm2-turn-w', f);
-    var bs = ['Front', 'Back'].map(function (n, k) { var b = btn('', w, n); b.addEventListener('click', function () { if (side() !== k) goal += Math.PI * (k ? 1 : -1); mark(); kick(); }); return b; });
+    var bs = ['Front', 'Back'].map(function (n, k) { var b = btn('', w, n); b.addEventListener('click', function () { var t = Math.round(goal / Math.PI); if ((((t % 2) + 2) % 2) !== k) t += k ? 1 : -1; goal = t * Math.PI; mark(); kick(); }); return b; });
     function side() { return ((Math.round(goal / Math.PI) % 2) + 2) % 2; }
     function mark() { bs.forEach(function (b, k) { b.classList.toggle('is-on', k === side()); b.setAttribute('aria-pressed', k === side() ? 'true' : 'false'); }); }
     mark();
@@ -2198,18 +2200,55 @@
       x.putImageData(p, 0, 0);
       return c;
     }
+    // each photo's outline, row by row: how far the piece reaches (l, r) and where its body is without the loose sleeves
+    // (bl, br). The side turned away is drawn in behind the body of the one in front by these, so the two are always one
+    // closed piece: nothing sticks out past the front, and seen from the side there is no gap between them
+    var ROWS = 33, lines = [];
+    function outline(im) {
+      var n = 198, c = document.createElement('canvas'), x, p, i, j, o = [], prev = null;
+      c.width = c.height = n;
+      x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(im, 0, 0, n, n);
+      p = x.getImageData(0, 0, n, n).data;
+      var rows = [];
+      for (j = 0; j < n; j++) {
+        var sp = [], a = -1;
+        for (i = 0; i <= n; i++) { var on = i < n && p[(j * n + i) * 4 + 3] > 100; if (on && a < 0) a = i; if (!on && a >= 0) { if (i - a > 2) sp.push([a, i]); a = -1; } }
+        rows.push(sp);
+      }
+      // (the body is followed up and down from the row where it is widest near the middle)
+      var body = new Array(n), start = Math.round(n * 0.3), pick = function (sp, ref) { var b = null, s = 0; sp.forEach(function (q) { var v = Math.min(q[1], ref[1]) - Math.max(q[0], ref[0]); if (v > s) { s = v; b = q; } }); return b; };
+      var ref = [n * 0.4, n * 0.6], top = start, end = start;
+      body[start] = pick(rows[start], ref) || ref;
+      for (j = start + 1, prev = body[start]; j < n; j++) { var b = pick(rows[j], prev); if (b) { prev = b; end = j; } body[j] = b || [(prev[0] + prev[1]) / 2, (prev[0] + prev[1]) / 2]; }
+      for (j = start - 1, prev = body[start]; j >= 0; j--) { b = pick(rows[j], prev); if (b) { prev = b; top = j; } body[j] = b || [(prev[0] + prev[1]) / 2, (prev[0] + prev[1]) / 2]; }
+      for (i = 0; i < ROWS; i++) {
+        var m = i / (ROWS - 1) * (n - 1), l = 1e9, r = -1, bl = -1, br = 1e9;
+        for (j = Math.max(0, Math.floor(m - 4)); j <= Math.min(n - 1, m + 4); j++) {
+          rows[j].forEach(function (q) { l = Math.min(l, q[0]); r = Math.max(r, q[1]); });
+          bl = Math.max(bl, body[j][0]); br = Math.min(br, body[j][1]);
+        }
+        if (r < 0) { l = r = n / 2; }
+        if (br < bl) bl = br = (bl + br) / 2;
+        o.push(l / n, r / n, (bl + (br - bl) * 0.06) / n, (br - (br - bl) * 0.06) / n);
+      }
+      return { l: new Float32Array(o), y: [top / n, end / n] };
+    }
     function start() {
       if (g || dead) return;
       g = cv.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
       if (!g) return;
       function sh(t, s) { var o = g.createShader(t); g.shaderSource(o, '#version 300 es\nprecision highp float;precision highp int;\n' + s); g.compileShader(o); return o; }
       var pr = g.createProgram();
-      g.attachShader(pr, sh(g.VERTEX_SHADER, 'in vec2 p;uniform float A[' + N + '],bk;uniform sampler2D hz;out vec2 u;out float aw;out vec3 q;void main(){u=p;float z=textureLod(hz,p,0.).r;vec2 x=vec2((p.x-.5)*2.,(.5-p.y)*2.);if(bk>.5)x.x=-x.x;float d=(z*.15+.004)*(bk>.5?-1.:1.);' +
+      g.attachShader(pr, sh(g.VERTEX_SHADER, 'in vec2 p;uniform float A[' + N + '],bk;uniform vec4 E[' + ROWS + '],O[' + ROWS + '];uniform vec4 H;uniform sampler2D hz;out vec2 u;out float aw;out vec3 q;void main(){u=p;float z=textureLod(hz,p,0.).r;vec2 x=vec2((p.x-.5)*2.,(.5-p.y)*2.);if(bk>.5)x.x=-x.x;float sd=bk>.5?-1.:1.;' +
         // (the top leads; what is lower, and what is further out, follows)
-        'float k=clamp(p.y*.72+abs(x.x)*.34,0.,.999)*' + (N - 1) + '.;int i=int(k);float t=mix(A[i],A[i+1],fract(k)),c=cos(t),s=sin(t),f=c*(bk>.5?-1.:1.);' +
-        // (the side turned away draws in behind the other and goes)
-        'aw=f<0.?1.-smoothstep(.02,.30,-f):1.;x.x*=f<0.?1.-.62*smoothstep(0.,.35,-f):1.;vec3 w=vec3(x.x*c+d*s,x.y,-x.x*s+d*c);q=w;float e=3.25/(3.4-w.z);gl_Position=vec4(w.xy*e/' + K.toFixed(2) + ',-w.z*.3,1.);}'));
-      g.attachShader(pr, sh(g.FRAGMENT_SHADER, 'in vec2 u;in float aw;in vec3 q;uniform sampler2D im;out vec4 F;void main(){vec4 c=texture(im,u);if(c.a<.04||aw<.01)discard;float n=abs(normalize(cross(dFdx(q),dFdy(q))).z);vec3 k=c.rgb/max(c.a,.01)*mix(.74,1.,smoothstep(0.,.55,n));float a=clamp((c.a-.5)/max(fwidth(c.a),.0001)+.5,0.,1.)*aw;F=vec4(k*a,a);}'));
+        'float k=clamp(p.y*.72+abs(x.x)*.34,0.,.999)*' + (N - 1) + '.;int i=int(k);float t=mix(A[i],A[i+1],fract(k)),c=cos(t),s=sin(t),f=c*sd;' +
+        // (full when it faces, slim seen from the side, its two edges tucked into one another there)
+        'float sl=1.-smoothstep(0.,.55,abs(c)),d=(z*mix(.15,.074,sl)+.004-.038*sl)*sd;' +
+        // (the side turned away draws in behind the body of the other, and is left out once it is quite hidden)
+        'aw=f<-.6?0.:1.;if(f<0.){float n=smoothstep(0.,.42,-f),yy=mix(p.y,mix(H.z+.02,H.w-.02,clamp((p.y-H.x)/(H.y-H.x),0.,1.)),n);float r=clamp(p.y,0.,.9999)*' + (ROWS - 1) + '.,r2=clamp(yy,0.,.9999)*' + (ROWS - 1) + '.;int j=int(r),j2=int(r2);x.y=(.5-yy)*2.;vec4 e=(mix(E[j],E[j+1],fract(r))-.5)*2.,o=(mix(O[j2],O[j2+1],fract(r2))-.5)*2.;vec2 m=bk>.5?vec2(-e.y,-e.x):e.xy,g=bk>.5?o.zw:vec2(-o.w,-o.z);' +
+        'float h=clamp((x.x-m.x)/max(m.y-m.x,.001),0.,1.);x.x=mix(x.x,mix(g.x,g.y,h),n);d*=1.-.55*n;}vec3 w=vec3(x.x*c+d*s,x.y,-x.x*s+d*c);q=w;float e=3.25/(3.4-w.z);gl_Position=vec4(w.xy*e/' + K.toFixed(2) + ',-w.z*.3,1.);}'));
+      g.attachShader(pr, sh(g.FRAGMENT_SHADER, 'in vec2 u;in float aw;in vec3 q;uniform sampler2D im;out vec4 F;void main(){vec4 c=texture(im,u);if(c.a<.04||aw<.01)discard;float n=abs(normalize(cross(dFdx(q),dFdy(q))).z);vec3 k=c.rgb/max(c.a,.01)*mix(.74,1.,smoothstep(0.,.55,n));float e=fwidth(c.a),a=e>.4?step(.3,c.a):clamp((c.a-.5)/max(e,.0001)+.5,0.,1.);F=vec4(k*a,a);}'));
       g.linkProgram(pr);
       if (!g.getProgramParameter(pr, g.LINK_STATUS)) { g = null; return; }
       g.useProgram(pr);
@@ -2223,7 +2262,7 @@
       g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
       g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer());
       g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), g.STATIC_DRAW);
-      U = { A: g.getUniformLocation(pr, 'A'), bk: g.getUniformLocation(pr, 'bk'), im: g.getUniformLocation(pr, 'im'), hz: g.getUniformLocation(pr, 'hz'), n: I.length };
+      U = { A: g.getUniformLocation(pr, 'A'), bk: g.getUniformLocation(pr, 'bk'), E: g.getUniformLocation(pr, 'E'), O: g.getUniformLocation(pr, 'O'), H: g.getUniformLocation(pr, 'H'), im: g.getUniformLocation(pr, 'im'), hz: g.getUniformLocation(pr, 'hz'), n: I.length };
       g.enable(g.DEPTH_TEST);
       g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);
       function put(k, src, soft) {
@@ -2245,8 +2284,8 @@
           m.crossOrigin = 'anonymous';
           m.onload = function () {
             if (dead || !g) return;
-            try { put(k * 2, m); put(k * 2 + 1, relief(m), true); } catch (e) { return; }
-            if (!--need) { place(); f.classList.add('is-live'); seenNow(); }
+            try { put(k * 2, m); put(k * 2 + 1, relief(m), true); lines[k] = outline(m); } catch (e) { return; }
+            if (!--need) { place(); f.classList.add('is-live'); }
           };
           m.onerror = function () { if (again && !dead) get(url + (url.indexOf('?') < 0 ? '?' : '&') + 'turn=1', false); };
           m.src = url;
@@ -2259,7 +2298,7 @@
       g.clearColor(0, 0, 0, 0);
       g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
       g.uniform1fv(U.A, A);
-      for (var k = 0; k < 2; k++) { g.uniform1f(U.bk, k); g.uniform1i(U.im, k * 2); g.uniform1i(U.hz, k * 2 + 1); g.drawElements(g.TRIANGLES, U.n, g.UNSIGNED_SHORT, 0); }
+      for (var k = 0; k < 2; k++) { g.uniform1f(U.bk, k); g.uniform4fv(U.E, lines[k].l); g.uniform4fv(U.O, lines[1 - k].l); g.uniform4f(U.H, lines[k].y[0], lines[k].y[1], lines[1 - k].y[0], lines[1 - k].y[1]); g.uniform1i(U.im, k * 2); g.uniform1i(U.hz, k * 2 + 1); g.drawElements(g.TRIANGLES, U.n, g.UNSIGNED_SHORT, 0); }
     }
     function step(t) {
       raf = 0;
@@ -2267,9 +2306,9 @@
       var dt = Math.min(34, last ? t - last : 16), q;
       last = t;
       if (held) { a = held.a; v = held.v; }
-      else for (q = 0; q < 4; q++) { v += ((goal - a) * 0.00003 - v * 0.0062) * dt / 4; a += v * dt / 4; }   // (a loose spring)
+      else for (q = 0; q < 4; q++) { v += ((goal - a) * 0.00007 - v * 0.0145) * dt / 4; a += v * dt / 4; }   // (settles without swinging past)
       A[0] = a;
-      for (q = 1; q < N; q++) A[q] = A[q - 1] + (A[q] - A[q - 1]) * Math.exp(-dt / 17);
+      for (q = 1; q < N; q++) A[q] = A[q - 1] + (A[q] - A[q - 1]) * Math.exp(-dt / (held ? 4 : 9));   // (close behind the hand; looser once let go)
       if (!held && Math.abs(goal - a) < 0.0006 && Math.abs(v) < 0.00002 && Math.abs(A[N - 1] - a) < 0.0006) { for (q = 0; q < N; q++) A[q] = a = goal; v = 0; last = 0; draw(); return; }
       draw();
       raf = requestAnimationFrame(step);
@@ -2280,38 +2319,33 @@
       held = { id: e.pointerId, x: e.clientX, a: a, v: 0, t: e.timeStamp };
       try { hit.setPointerCapture(e.pointerId); } catch (x) {}
       hit.classList.add('is-held');
-      seen = true;
       kick();
     });
     hit.addEventListener('pointermove', function (e) {
       if (!held || e.pointerId !== held.id) return;
-      var m = (e.clientX - held.x) / (size || 1) * 3.6, dt = Math.max(4, e.timeStamp - held.t);
+      var m = (e.clientX - held.x) / (size || 1) * 4, dt = Math.max(4, e.timeStamp - held.t);
       held.x = e.clientX; held.t = e.timeStamp; held.a += m; held.v = held.v * 0.6 + m / dt * 0.4;
     });
     ['pointerup', 'pointercancel'].forEach(function (n) {
       hit.addEventListener(n, function (e) {
         if (!held || e.pointerId !== held.id) return;
         var s = e.timeStamp - held.t > 90 ? 0 : Math.max(-0.03, Math.min(0.03, held.v));
-        goal = Math.round((held.a + Math.max(-2.4, Math.min(2.4, s * 240))) / Math.PI) * Math.PI;
+        // (it carries on a little with the swipe and stays there; close to the front or the back, it comes to rest on it)
+        var to = held.a + Math.max(-2.2, Math.min(2.2, s * 190)), face = Math.round(to / Math.PI) * Math.PI;
+        goal = Math.abs(to - face) < 0.62 ? face : to;
         a = held.a; v = s; held = null;
         hit.classList.remove('is-held');
         mark(); kick();
       });
     });
-    // the first time it is in sight it turns over once by itself
-    var near = false, here = false;
-    function seenNow() { if (seen || reduce || need || !here) return; seen = true; setTimeout(function () { if (!dead && !held && goal === 0) { goal = Math.PI; mark(); kick(); } }, 520); }
+    // (made ready as it comes near, and never turned by anything but the hand)
     if ('IntersectionObserver' in window) {
-      io = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { here = e.intersectionRatio > 0.6; if (e.isIntersecting && !near) { near = true; start(); } if (here) seenNow(); });
-      }, { rootMargin: '60% 60% 60% 60%', threshold: [0, 0.3, 0.61] });
+      io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { io.disconnect(); start(); } }); }, { rootMargin: '80% 80% 80% 80%' });
       io.observe(f);
-      var io2 = new IntersectionObserver(function (es) { es.forEach(function (e) { here = e.intersectionRatio > 0.6; if (here) seenNow(); }); }, { threshold: [0, 0.61] });
-      io2.observe(f);
     } else start();
     var ro = 'ResizeObserver' in window ? new ResizeObserver(place) : null;
     if (ro) { ro.observe(f); ro.observe(img); }
-    return { kill: function () { dead = true; cancelAnimationFrame(raf); if (io) { io.disconnect(); io2.disconnect(); } if (ro) ro.disconnect(); if (g) { var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } } };
+    return { kill: function () { dead = true; cancelAnimationFrame(raf); if (io) io.disconnect(); if (ro) ro.disconnect(); if (g) { var x = g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } } };
   }
 
   function productTemplate(root) {
@@ -2406,7 +2440,7 @@
           b.style.backgroundColor = d.colorHex;
           b.setAttribute('role', 'button');
           b.setAttribute('aria-label', 'Picture ' + (i + 1));
-          if (f.classList.contains('m2-turn')) { b.classList.add('m2-turn-dot'); b.setAttribute('aria-label', 'Turn it over'); b.title = 'Turn it over'; }
+          if (f.classList.contains('m2-turn')) { b.classList.add('m2-turn-dot'); b.setAttribute('aria-label', 'Turn it over'); }
           b.addEventListener('click', function () { goShot(i); });
           holders.dot.appendChild(b);
         });
@@ -2578,7 +2612,7 @@
         var dt = last ? Math.min(64, t - last) : 16;
         last = t;
         var max = view.scrollWidth - view.clientWidth;
-        if (!hold && !reduce && max > 0) {
+        if (!hold && !reduce && max > 0 && !document.documentElement.classList.contains('m2-still')) {
           pos = Math.abs(pos - view.scrollLeft) > 2 ? view.scrollLeft : pos;
           pos += dt * 0.03;
           if (pos >= max) pos = 0;

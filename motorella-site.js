@@ -1,8 +1,8 @@
 /*!
  * MOTORELLA — site script (header, menus, shop, home)
  * One script for every page. In Webflow: Site settings > Custom code > Footer code:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.48/motorella-site.min.js" defer></script>
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.48/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.49/motorella-site.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.49/motorella-v2.min.js" defer></script>
  *   (motorella-v2.js, the white theme, runs after this one and takes over the header, menus, cart and product pages)
  *
  * - A header on every page: logo, the pages, the cart. Clear over the top of a page; once the page scrolls it turns
@@ -2223,13 +2223,13 @@
     '@media (any-hover:hover){.mh-news input[type=submit]:hover,.mh-news button:hover,.mh-news .w-button:hover{background:rgba(14,14,17,.07)!important}}',
     // sent: the same box with a green tick drawn in its middle
     // (the box itself never leaves: its words fade and the tick is drawn in the same frame)
-    '.mh-news form{display:flex!important}.mh-news form > input,.mh-news form > button,.mh-news form > .w-button{transition:opacity .25s ease,background-color .25s ease!important}',
+    '.mh-news form{display:flex!important}.mh-news form > input,.mh-news form > button,.mh-news form > .w-button{transition:opacity .16s ease,background-color .25s ease!important}',
     '.mh-news.is-sent form > input,.mh-news.is-sent form > button,.mh-news.is-sent form > .w-button{opacity:0!important;pointer-events:none}',
     '.mh-news .w-form-done,.mh-news .w-form-done:focus,.mh-news .w-form-done:focus-visible{position:absolute;inset:0;margin:0!important;padding:0!important;border:0!important;background:none!important;',
     '  box-sizing:border-box;outline:none!important;box-shadow:none!important;pointer-events:none}',
-    '.mh-news .w-form-done svg{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;fill:none;stroke:#2aa84a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}',
-    '.mh-news .w-form-done path{stroke-dasharray:22;stroke-dashoffset:22;animation:mhNewsTick .5s cubic-bezier(.65,0,.35,1) .22s forwards}',
-    '@keyframes mhNewsTick{to{stroke-dashoffset:0}}',
+    '.mh-news-k{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;overflow:hidden;will-change:transform;animation:mhNewsKa .38s cubic-bezier(.35,.1,.25,1) .06s both}',
+    '.mh-news .w-form-done svg{display:block;width:16px;height:16px;padding:2px;fill:none;stroke:#2aa84a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;will-change:transform;animation:mhNewsKb .38s cubic-bezier(.35,.1,.25,1) .06s both}',
+    '@keyframes mhNewsKa{from{transform:translate3d(-100%,0,0)}to{transform:none}}@keyframes mhNewsKb{from{transform:translate3d(100%,0,0)}to{transform:none}}',
     // not sent: a short line over the box; the box stays to try again
     '.mh-news .w-form-fail{position:absolute;right:0;bottom:calc(100% + 7px);margin:0!important;padding:0!important;background:none!important;white-space:nowrap;',
     '  font-size:8.5px;letter-spacing:.16em;color:#b0413e}',
@@ -2252,7 +2252,6 @@
     '  .mh-news input.w-input,.mh-news input[type=email],.mh-news input[type=text]{width:100%!important;min-width:0!important;padding:0 6px!important;font-size:8.5px!important;letter-spacing:.1em!important}',
     '  .mh-news input::placeholder{font-size:8.5px;letter-spacing:.12em}',
     '  .mh-news input[type=submit],.mh-news button,.mh-news .w-button{flex:0 0 52px!important;width:52px!important;min-width:52px!important;max-width:52px!important;padding:0!important;font-size:8.5px!important;letter-spacing:.12em!important}',
-    '  .mh-news .w-form-done svg{width:14px;height:14px;margin:-7px 0 0 -7px}',
     '  .mtla-footer--shop.mh-has-news,.mhome-foot.mh-has-news{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;',
     '    text-align:left!important;white-space:nowrap!important;height:auto!important;min-height:24px!important;box-sizing:border-box!important;',
     '    padding-top:0!important;padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))!important}',
@@ -2289,7 +2288,7 @@
       }
       var done = src.querySelector('.w-form-done'), fail = src.querySelector('.w-form-fail');
       if (done) {
-        done.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.4 4.4L19 7.2"/></svg>';
+        done.innerHTML = '<span class="mh-news-k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.4 4.4L19 7.2"/></svg></span>';
         done.setAttribute('role', 'status');
         done.setAttribute('aria-label', 'Signed up');
         if ('MutationObserver' in window) new MutationObserver(function () { src.classList.toggle('is-sent', getComputedStyle(done).display !== 'none'); }).observe(done, { attributes: true, attributeFilter: ['style', 'class'] });
