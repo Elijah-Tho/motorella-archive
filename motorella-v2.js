@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.47/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.48/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.47/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.48/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -1898,10 +1898,12 @@
     '@media (any-hover:hover){.m2s-f input[type=submit]:hover{background:rgba(14,14,17,.07)}}',
     // (an iPhone zooms into any box typed in under 16px: there the box is 16px drawn at three fifths)
     '@supports (-webkit-touch-callout:none){.m2s-f input.m2s-e{position:absolute;left:0;top:0;width:calc((100% - 76px) / .6);height:43.4px;font-size:16px;transform:scale(.6);transform-origin:0 0;padding:0 16px}.m2s-f input[type=submit]{margin-left:auto}}',
-    '.m2s-f .w-form-done{position:absolute;inset:0;margin:0;padding:0;border:1px solid rgba(0,0,0,.16);background:rgba(255,255,255,.28);box-sizing:border-box;outline:none!important;box-shadow:none!important;animation:m2sIn .45s ease both}',
+    // (sent: the box itself never leaves. Its words fade and the tick is drawn in the same frame)
+    '.m2s-f form{display:flex!important}.m2s-f form > input{transition:opacity .25s ease,background-color .25s ease}.m2s.is-sent .m2s-f form > input{opacity:0!important;pointer-events:none}',
+    '.m2s-f .w-form-done{position:absolute;inset:0;margin:0;padding:0;border:0;background:none;box-sizing:border-box;outline:none!important;box-shadow:none!important;pointer-events:none}',
     '.m2s-f .w-form-done svg{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;fill:none;stroke:#2aa84a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;overflow:visible}',
-    '.m2s-f .w-form-done path{stroke-dasharray:22;stroke-dashoffset:22;animation:m2sTick .5s cubic-bezier(.65,0,.35,1) .15s forwards}',
-    '@keyframes m2sIn{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:none}}@keyframes m2sTick{to{stroke-dashoffset:0}}',
+    '.m2s-f .w-form-done path{stroke-dasharray:22;stroke-dashoffset:22;animation:m2sTick .5s cubic-bezier(.65,0,.35,1) .22s forwards}',
+    '@keyframes m2sTick{to{stroke-dashoffset:0}}',
     '.m2s-f .w-form-fail{position:absolute;left:0;right:0;top:calc(100% + 8px);margin:0;padding:0;background:none;text-align:center;white-space:nowrap;font-size:8.5px;letter-spacing:.16em;color:#b0413e}',
     // the sizes, then the way to the product's page
     '.m2s-z{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin:14px 0 0;transition:opacity .3s ease}',
