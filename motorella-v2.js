@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.52/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.53/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.52/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.53/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -2143,8 +2143,8 @@
   }
   function turnOver(f, d) {
     var N = 24, M = 100, K = 1.36, dead = false, g = null, U = {}, raf = 0, last = 0, size = 0, need = 2, tex = [];
-    var A = [], B = [], sway = [0, 0], lift = 0, a = 0, v = 0, goal = 0, held = null, io = null, i;
-    for (i = 0; i < N; i++) { A.push(0); B.push(0); }
+    var A = [], loose = 1, a = 0, v = 0, goal = 0, held = null, io = null, i;
+    for (i = 0; i < N; i++) A.push(0);
     f.classList.add('m2-turn');
     var img = f.querySelector('img');
     img.removeAttribute('srcset');
@@ -2240,14 +2240,14 @@
       if (!g) return;
       function sh(t, s) { var o = g.createShader(t); g.shaderSource(o, '#version 300 es\nprecision highp float;precision highp int;\n' + s); g.compileShader(o); return o; }
       var pr = g.createProgram();
-      g.attachShader(pr, sh(g.VERTEX_SHADER, 'in vec2 p;uniform float A[' + N + '],bk;uniform vec4 E[' + ROWS + '],O[' + ROWS + '];uniform vec4 H;uniform vec2 Z;uniform sampler2D hz;out vec2 u;out float aw;out vec3 q;void main(){u=p;float z=textureLod(hz,p,0.).r;vec2 x=vec2((p.x-.5)*2.,(.5-p.y)*2.);if(bk>.5)x.x=-x.x;x.x*=1.+Z.y*abs(x.x);x.y+=Z.y*x.x*x.x*.35;float sd=bk>.5?-1.:1.;' +
+      g.attachShader(pr, sh(g.VERTEX_SHADER, 'in vec2 p;uniform float A[' + N + '],bk;uniform vec4 E[' + ROWS + '],O[' + ROWS + '];uniform vec4 H;uniform sampler2D hz;out vec2 u;out float aw;out vec3 q;void main(){u=p;float z=textureLod(hz,p,0.).r;vec2 x=vec2((p.x-.5)*2.,(.5-p.y)*2.);if(bk>.5)x.x=-x.x;float sd=bk>.5?-1.:1.;' +
         // (the top leads; what is lower, and what is further out, follows)
         'float k=clamp(p.y*.72+abs(x.x)*.34,0.,.999)*' + (N - 1) + '.;int i=int(k);float t=mix(A[i],A[i+1],fract(k)),c=cos(t),s=sin(t),f=c*sd;' +
         // (full when it faces, slim seen from the side, its two edges tucked into one another there)
         'float sl=1.-smoothstep(0.,.55,abs(c)),d=(z*mix(.15,.074,sl)+.004-.038*sl)*sd;' +
         // (the side turned away draws in behind the body of the other, and is left out once it is quite hidden)
         'aw=f<-.6?0.:1.;if(f<0.){float n=smoothstep(0.,.42,-f),yy=mix(p.y,mix(H.z+.02,H.w-.02,clamp((p.y-H.x)/(H.y-H.x),0.,1.)),n);float r=clamp(p.y,0.,.9999)*' + (ROWS - 1) + '.,r2=clamp(yy,0.,.9999)*' + (ROWS - 1) + '.;int j=int(r),j2=int(r2);x.y=(.5-yy)*2.;vec4 e=(mix(E[j],E[j+1],fract(r))-.5)*2.,o=(mix(O[j2],O[j2+1],fract(r2))-.5)*2.;vec2 m=bk>.5?vec2(-e.y,-e.x):e.xy,g=bk>.5?o.zw:vec2(-o.w,-o.z);' +
-        'float h=clamp((x.x-m.x)/max(m.y-m.x,.001),0.,1.);x.x=mix(x.x,mix(g.x,g.y,h),n);d*=1.-.55*n;}vec3 w=vec3(x.x*c+d*s,x.y,-x.x*s+d*c);w.x+=Z.x*p.y*p.y;q=w;float e=3.25/(3.4-w.z);gl_Position=vec4(w.xy*e/' + K.toFixed(2) + ',-w.z*.3,1.);}'));
+        'float h=clamp((x.x-m.x)/max(m.y-m.x,.001),0.,1.);x.x=mix(x.x,mix(g.x,g.y,h),n);d*=1.-.55*n;}vec3 w=vec3(x.x*c+d*s,x.y,-x.x*s+d*c);q=w;float e=3.25/(3.4-w.z);gl_Position=vec4(w.xy*e/' + K.toFixed(2) + ',-w.z*.3,1.);}'));
       g.attachShader(pr, sh(g.FRAGMENT_SHADER, 'in vec2 u;in float aw;in vec3 q;uniform sampler2D im;out vec4 F;void main(){vec4 c=texture(im,u);if(c.a<.04||aw<.01)discard;float n=abs(normalize(cross(dFdx(q),dFdy(q))).z);vec3 k=c.rgb/max(c.a,.01)*mix(.74,1.,smoothstep(0.,.55,n));float e=fwidth(c.a),a=e>.4?step(.3,c.a):clamp((c.a-.5)/max(e,.0001)+.5,0.,1.);F=vec4(k*a,a);}'));
       g.linkProgram(pr);
       if (!g.getProgramParameter(pr, g.LINK_STATUS)) { g = null; return; }
@@ -2262,7 +2262,7 @@
       g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
       g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, g.createBuffer());
       g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(I), g.STATIC_DRAW);
-      U = { A: g.getUniformLocation(pr, 'A'), bk: g.getUniformLocation(pr, 'bk'), E: g.getUniformLocation(pr, 'E'), O: g.getUniformLocation(pr, 'O'), H: g.getUniformLocation(pr, 'H'), Z: g.getUniformLocation(pr, 'Z'), im: g.getUniformLocation(pr, 'im'), hz: g.getUniformLocation(pr, 'hz'), n: I.length };
+      U = { A: g.getUniformLocation(pr, 'A'), bk: g.getUniformLocation(pr, 'bk'), E: g.getUniformLocation(pr, 'E'), O: g.getUniformLocation(pr, 'O'), H: g.getUniformLocation(pr, 'H'), im: g.getUniformLocation(pr, 'im'), hz: g.getUniformLocation(pr, 'hz'), n: I.length };
       g.enable(g.DEPTH_TEST);
       g.enable(g.SAMPLE_ALPHA_TO_COVERAGE);
       function put(k, src, soft) {
@@ -2298,7 +2298,6 @@
       g.clearColor(0, 0, 0, 0);
       g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
       g.uniform1fv(U.A, A);
-      g.uniform2f(U.Z, sway[0], lift);
       for (var k = 0; k < 2; k++) { g.uniform1f(U.bk, k); g.uniform4fv(U.E, lines[k].l); g.uniform4fv(U.O, lines[1 - k].l); g.uniform4f(U.H, lines[k].y[0], lines[k].y[1], lines[1 - k].y[0], lines[1 - k].y[1]); g.uniform1i(U.im, k * 2); g.uniform1i(U.hz, k * 2 + 1); g.drawElements(g.TRIANGLES, U.n, g.UNSIGNED_SHORT, 0); }
     }
     function step(t) {
@@ -2306,51 +2305,33 @@
       if (dead) return;
       var dt = Math.min(34, last ? t - last : 16), q;
       last = t;
-      // the top is the hand: it goes where it is taken, at once. Below it the piece hangs like cloth from a hanger: the
-      // turn runs down through it as a wave, the hem and the sleeves come after, swing a little past and settle; and the
-      // whole of it sways and its sleeves lift as it is thrown round
-      var a0 = a, live = 0, h = dt / 5;
-      for (q = 0; q < 5; q++) {
-        if (held) { a = a0 + (held.a - a0) * (q + 1) / 5; v = held.v; }
-        else { v += ((goal - a) * 0.0002 - v * 0.0262) * h; a += v * h; }
-        A[0] = a;
-        // (first every pull, then every move: done together the two would feed each other and it would never come to rest)
-        for (i = 1; i < N; i++) B[i] += (((A[i - 1] - A[i]) + (i < N - 1 ? A[i + 1] - A[i] : 0)) * 0.024 + (a - A[i]) * 0.00003 - B[i] * 0.0068) * h;
-        for (i = 1; i < N; i++) {
-          A[i] += B[i] * h;
-          var tw = A[i] - A[i - 1];
-          if (tw > 0.085) { A[i] = A[i - 1] + 0.085; B[i] *= 0.9; } else if (tw < -0.085) { A[i] = A[i - 1] - 0.085; B[i] *= 0.9; }
-        }
-        var sp = B[N >> 1];
-        sway[1] += ((Math.max(-0.2, Math.min(0.2, -sp * 13)) - sway[0]) * 0.00012 - sway[1] * 0.0085) * h;
-        sway[0] += sway[1] * h;
-        lift += (Math.min(0.13, Math.abs(sp) * 9) - lift) * (1 - Math.exp(-h / 90));
-      }
-      for (i = 1; i < N; i++) live = Math.max(live, Math.abs(A[i] - goal), Math.abs(B[i]) * 40);
-      if (!held && live < 0.0012 && Math.abs(goal - a) < 0.0008 && Math.abs(sway[0]) < 0.0008 && Math.abs(sway[1]) < 0.00002) { for (q = 0; q < N; q++) { A[q] = a = goal; B[q] = 0; } v = 0; sway = [0, 0]; lift = 0; last = 0; draw(); return; }
+      // (the first version's movement, unchanged: a loose spring for the turn, and each row following the one above it.
+      // While it is held the rows follow in step with how far the hand turns it, so a quicker swipe twists it no harder)
+      if (held) { a = held.a; v = held.v; loose = 0; }
+      else { for (q = 0; q < 4; q++) { v += ((goal - a) * 0.00003 - v * 0.0062) * dt / 4; a += v * dt / 4; } loose = Math.min(1, loose + dt / 220); }
+      var ease = 3.6 / (size || 400) / per(), tau = 17 * (ease + (1 - ease) * loose);
+      A[0] = a;
+      for (q = 1; q < N; q++) A[q] = A[q - 1] + (A[q] - A[q - 1]) * Math.exp(-dt / tau);
+      if (!held && Math.abs(goal - a) < 0.0006 && Math.abs(v) < 0.00002 && Math.abs(A[N - 1] - a) < 0.0006) { for (q = 0; q < N; q++) A[q] = a = goal; v = 0; last = 0; draw(); return; }
       draw();
       raf = requestAnimationFrame(step);
     }
     function kick() { if (!raf && !need) { last = 0; raf = requestAnimationFrame(step); } }
     // ---- the hand. Once it has the piece it keeps it until it lets go, wherever it wanders, up, down or off the picture:
     // on a phone the first few pixels say whether this is a turn or a scroll of the page, and a turn stays a turn.
-    // (a short swipe is half a turn: 200 pixels with a mouse, less on a phone)
-    function per() { return Math.PI / Math.min(200, (size || 400) * 0.4); }
+    // (half a turn is a swipe of about 300 pixels with a mouse, about half the width of a phone)
+    function per() { return Math.PI / Math.min(300, (size || 400) * 0.55); }
     function grab(id, x, t) { held = { id: id, x: x, a: a, from: a, v: 0, t: t }; hit.classList.add('is-held'); kick(); }
     function pull(x, t) {
       var m = (x - held.x) * per(), dt = Math.max(4, t - held.t);
-      held.x = x; held.t = t; held.a += m; held.v = held.v * 0.45 + m / dt * 0.55;
+      held.x = x; held.t = t; held.a += m; held.v = held.v * 0.6 + m / dt * 0.4;
       goal = held.a; mark();
     }
-    // let go gently it stays just as it was left (close to the front or the back it comes to rest on it); flicked, it
-    // carries on round to the next side
+    // let go, it carries on with the swipe and settles on the front or the back, whichever it is nearer
     function drop(t) {
       if (!held) return;
-      var s = t - held.t > 80 ? 0 : Math.max(-0.06, Math.min(0.06, held.v)), n = held.a / Math.PI, face = Math.round(n) * Math.PI;
-      if (Math.abs(s) > 0.0022) goal = (s > 0 ? Math.floor(n + s * 30 + 0.78) : Math.ceil(n + s * 30 - 0.78)) * Math.PI;
-      else goal = Math.abs(held.a - face) < 0.42 ? face : held.a;
-      goal = Math.max(held.a - 4.4, Math.min(held.a + 4.4, goal));
-      if (Math.abs(s) > 0.0022) goal = Math.round(goal / Math.PI) * Math.PI;
+      var s = t - held.t > 90 ? 0 : Math.max(-0.03, Math.min(0.03, held.v));
+      goal = Math.round((held.a + Math.max(-2.4, Math.min(2.4, s * 240))) / Math.PI) * Math.PI;
       a = held.a; v = s; held = null;
       hit.classList.remove('is-held');
       mark(); kick();
