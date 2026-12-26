@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.49/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.50/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.49/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.50/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -1903,8 +1903,8 @@
     '.m2s-f .w-form-done{position:absolute;inset:0;margin:0;padding:0;border:0;background:none;box-sizing:border-box;outline:none!important;box-shadow:none!important;pointer-events:none}',
     // (drawn by sliding a little window over the finished tick, which the graphics card does alone: nothing is repainted
     // under the blur, so it stays smooth while the form is still being sent off)
-    '.m2s-k{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;overflow:hidden;will-change:transform;animation:m2sKa .38s cubic-bezier(.35,.1,.25,1) .06s both}',
-    '.m2s-k svg{display:block;width:16px;height:16px;padding:2px;fill:none;stroke:#2aa84a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;will-change:transform;animation:m2sKb .38s cubic-bezier(.35,.1,.25,1) .06s both}',
+    '.m2s-f .m2s-k{display:block;box-sizing:border-box;padding:0;position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;overflow:hidden;will-change:transform;animation:m2sKa .38s cubic-bezier(.35,.1,.25,1) .06s both}',
+    '.m2s-f .m2s-k svg{display:block;box-sizing:border-box;width:20px;height:20px;max-width:none;margin:0;padding:0;fill:none;stroke:#2aa84a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;will-change:transform;animation:m2sKb .38s cubic-bezier(.35,.1,.25,1) .06s both}',
     '@keyframes m2sKa{from{transform:translate3d(-100%,0,0)}to{transform:none}}@keyframes m2sKb{from{transform:translate3d(100%,0,0)}to{transform:none}}',
     '.m2s-f .w-form-fail{position:absolute;left:0;right:0;top:calc(100% + 8px);margin:0;padding:0;background:none;text-align:center;white-space:nowrap;font-size:8.5px;letter-spacing:.16em;color:#b0413e}',
     // the sizes, then the way to the product's page
@@ -1958,7 +1958,7 @@
       done = src.querySelector('.w-form-done');
       var fail = src.querySelector('.w-form-fail');
       if (done) {
-        done.innerHTML = '<span class="m2s-k"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.4 4.4L19 7.2"/></svg></span>';
+        done.innerHTML = '<span class="m2s-k"><svg viewBox="-3 -3 30 30" aria-hidden="true"><path d="M5 12.5l4.4 4.4L19 7.2"/></svg></span>';
         done.setAttribute('role', 'status');
         done.setAttribute('aria-label', 'Signed up');
         // sent: the tick alone, then the page comes back
