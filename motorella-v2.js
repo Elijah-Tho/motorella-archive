@@ -2332,7 +2332,7 @@
         if (!held || e.pointerId !== held.id) return;
         var s = e.timeStamp - held.t > 80 ? 0 : Math.max(-0.06, Math.min(0.06, held.v));
         // (it carries on a little with the swipe and stays there; close to the front or the back, it comes to rest on it)
-        var to = held.a + Math.max(-6.3, Math.min(6.3, s * 115)), face = Math.round(to / Math.PI) * Math.PI;
+        var to = held.a + Math.max(-3.2, Math.min(3.2, s * 115)), face = Math.round(to / Math.PI) * Math.PI;
         goal = Math.abs(to - face) < 0.62 ? face : to;
         a = held.a; v = s; held = null;
         hit.classList.remove('is-held');
