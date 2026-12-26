@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.54/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.55/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.54/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.55/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -3391,7 +3391,7 @@
       var on = true;
       if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { on = es[0].isIntersecting; }).observe(g);
       setInterval(function () {
-        if (!on || document.hidden) return;
+        if (!on || document.hidden || g.classList.contains('is-office')) return;
         // (never more than two dimmed at once, so it stays calm)
         if (tiles.filter(function (t) { return t.classList.contains('is-dim'); }).length >= 2) return;
         var free = tiles.filter(function (t) { return !t.classList.contains('is-dim') && !t.classList.contains('is-hover'); });
@@ -3401,6 +3401,24 @@
         setTimeout(function () { t.classList.remove('is-dim'); }, 900 + Math.random() * 500);
       }, 650);
     });
+
+    // the office that stands up out of the tiles: its own file, fetched when the tiles come near. Until it is there, or
+    // on a computer that cannot draw it, the tiles stay just as they are
+    (function () {
+      var g = document.querySelector('.home-tiles-grid');
+      if (!g || g.getAttribute('data-office') === 'off') return;
+      function load() {
+        if (load.done) return;
+        load.done = true;
+        var s = document.createElement('script');
+        s.src = ASSETS + 'motorella-office.min.js';
+        s.async = true;
+        document.head.appendChild(s);
+      }
+      if (!('IntersectionObserver' in window)) { load(); return; }
+      var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); load(); } }, { rootMargin: '1400px 0px' });
+      io.observe(g);
+    })();
 
     // the product rows
     [].forEach.call(main.querySelectorAll('.home-shop'), function (sec) {
