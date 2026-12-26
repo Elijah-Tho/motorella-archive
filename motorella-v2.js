@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.56/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.57/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -35,7 +35,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.56/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.57/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -363,6 +363,8 @@
     '.m2p-rail-lab{padding:0 40px 18px;font:400 9.5px/1 ' + F + ';letter-spacing:.02em;text-transform:uppercase;color:' + INK + '}',
     '.m2p-rail-view{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}',
     '.m2p-rail-view::-webkit-scrollbar{display:none}',
+    '@media (hover:hover) and (pointer:fine){.m2p-rail-view,.pv-rail-view{cursor:grab}.m2p-rail-view.is-drag,.pv-rail-view.is-drag{cursor:grabbing}.is-drag > * > .m2p-rail-item,.is-drag > * > .pv-rail-item{pointer-events:none}}',
+    '.m2p-rail-item img,.pv-rail-item img{-webkit-user-drag:none;user-select:none}',
     '.m2p-rail-track{display:flex;width:max-content;gap:34px;padding:0 40px}',
     // (each one worded like a product in the shop: its name on the left, its colour and price on the right)
     '.m2p-rail-item{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:0;width:180px;padding:0;margin:0;background:none;border:0;cursor:pointer;color:' + INK + ';text-align:left}',
@@ -1646,11 +1648,14 @@
       el('div', 'm2p-rail-lab', rail, 'Other products:');
       var view = el('div', 'm2p-rail-view', rail);
       var track = el('div', 'm2p-rail-track', view);
-      var seen = {};
+      var seen = {}, rest = [];
       seen[d.slug] = 1;
-      cards().map(data).forEach(function (x) {
-        if (seen[x.slug]) return;
-        seen[x.slug] = 1;
+      cards().map(data).forEach(function (x) { if (!seen[x.slug]) { seen[x.slug] = 1; rest.push(x); } });
+      if (!rest.length) rail.style.display = 'none';
+      inset();
+      requestAnimationFrame(inset);
+      if (railRow) railRow.kill();
+      railRow = othersRow(rail, view, track, rest, function (x) {
         var it = btn('m2p-rail-item', track);
         var im = el('img', '', it);
         im.src = x.flat;
@@ -1662,11 +1667,8 @@
         if (x.color) el('div', '', rr, x.color.charAt(0).toUpperCase() + x.color.slice(1));
         el('div', '', rr, x.price);
         it.addEventListener('click', function () { go(x.slug, true); });
-      });
-      if (!track.children.length) rail.style.display = 'none';
-      inset();
-      requestAnimationFrame(inset);
-      drift(view);
+        return it;
+      }, function () { return !document.documentElement.classList.contains('m2-pmode'); });
 
       // the phone's size and add, held at the foot of the screen
       bar.innerHTML = '';
@@ -1738,37 +1740,14 @@
       if (cartUI) cartUI.open(true);
     }
 
-    // the rail drifts on its own; a pointer on it stops it, and it can be scrolled or swiped by hand
-    var railRaf = 0;
-    function drift(view) {
-      cancelAnimationFrame(railRaf);
-      var hold = false, last = 0;
-      view.addEventListener('pointerenter', function () { hold = true; });
-      view.addEventListener('pointerleave', function () { hold = false; });
-      view.addEventListener('touchstart', function () { hold = true; }, { passive: true });
-      view.addEventListener('touchend', function () { setTimeout(function () { hold = false; }, 1600); }, { passive: true });
-      var pos = 0;
-      (function step(t) {
-        var dt = last ? Math.min(64, t - last) : 16;
-        last = t;
-        var max = view.scrollWidth - view.clientWidth;
-        if (!hold && !reduce && max > 0 && document.documentElement.classList.contains('m2-pmode')) {
-          pos = Math.abs(pos - view.scrollLeft) > 2 ? view.scrollLeft : pos;
-          pos += dt * 0.03;
-          if (pos >= max) pos = 0;
-          view.scrollLeft = pos;
-        } else pos = view.scrollLeft;
-        railRaf = requestAnimationFrame(step);
-      })(0);
-    }
-
+    var railRow = null;
     function enter() {
       document.documentElement.classList.add('m2-pmode');
     }
     function leave() {
       document.documentElement.classList.remove('m2-pmode');
       document.title = baseTitle;
-      cancelAnimationFrame(railRaf);
+      if (railRow) { railRow.kill(); railRow = null; }
     }
     // to a product: its own address, so it can be shared and the back button comes back to the products
     function go(slug, push) {
@@ -2069,6 +2048,7 @@
   // later Shopify, mapped into the same fields (title, collection, colour, colourways, price, description, photos,
   // sizes with their stock, size chart), with nothing on the page itself having to change.
   var PT_CSS = [
+    '@media (hover:hover) and (pointer:fine){.pv-rail-view{cursor:grab}.pv-rail-view.is-drag{cursor:grabbing}.pv-rail-view.is-drag .pv-rail-item{pointer-events:none}}.pv-rail-item img{-webkit-user-drag:none;user-select:none}',
     '[data-product-page] [data-p=dot].is-on,[data-product-page] [data-p=swatch].is-on{opacity:1}',
     '[data-product-page] [data-p=dot]:hover{opacity:.6}[data-product-page] [data-p=swatch]:hover{opacity:.7}',
     '[data-product-page] [data-p=size]:hover,[data-product-page] [data-p=size].is-on,[data-product-page] [data-p=add]:hover,[data-product-page] [data-p=size-chart-toggle]:hover,[data-product-page] [data-p=size-chart-toggle].is-on{text-decoration:underline;text-underline-offset:2px}',
@@ -2422,6 +2402,7 @@
       holders[k] = first ? first.parentNode : null;
     });
     var models = { photo: model('photo'), dot: model('dot'), swatch: model('swatch'), size: model('size'), other: model('other') };
+    var view = q('others'), others = null;
     var bar = el('div', 'm2p-bar', document.body);
     var list = [], cur = null, sel = null, turn = null, baseTitle = document.title;
     root.classList.add('is-loading');
@@ -2581,12 +2562,12 @@
 
       // the other products
       if (holders.other && models.other) {
+        if (others) { others.kill(); others = null; }
         holders.other.innerHTML = '';
-        var done = {};
+        var done = {}, rest = [];
         done[d.slug] = 1;
-        list.forEach(function (x) {
-          if (done[x.slug]) return;
-          done[x.slug] = 1;
+        list.forEach(function (x) { if (!done[x.slug]) { done[x.slug] = 1; rest.push(x); } });
+        var make = function (x) {
           var it = models.other.cloneNode(true);
           if (it.tagName === 'A') it.href = P.product + '?product=' + encodeURIComponent(x.slug);
           setImg(it.querySelector('img'), x.flat, '');
@@ -2597,7 +2578,10 @@
           });
           it.addEventListener('click', function (e) { e.preventDefault(); go(x.slug, true); });
           holders.other.appendChild(it);
-        });
+          return it;
+        };
+        if (view) others = othersRow(view.parentNode, view, holders.other, rest, make, function () { return document.documentElement.classList.contains('m2-still'); });
+        else rest.forEach(make);
       }
 
       // which picture is in view: its square lights up
@@ -2652,28 +2636,6 @@
     if (holders.photo) holders.photo.addEventListener('scroll', function () { if (H.onMove) H.onMove(); }, { passive: true });
     window.addEventListener('scroll', function () { if (H.onMove) H.onMove(); }, { passive: true });
     window.addEventListener('resize', function () { if (H.onMove) H.onMove(); });
-
-    // the other products drift slowly on their own until a pointer or a finger is on them
-    var view = q('others');
-    if (view) (function () {
-      var hold = false, last = 0, pos = 0;
-      view.addEventListener('pointerenter', function () { hold = true; });
-      view.addEventListener('pointerleave', function () { hold = false; });
-      view.addEventListener('touchstart', function () { hold = true; }, { passive: true });
-      view.addEventListener('touchend', function () { setTimeout(function () { hold = false; }, 1600); }, { passive: true });
-      (function step(t) {
-        var dt = last ? Math.min(64, t - last) : 16;
-        last = t;
-        var max = view.scrollWidth - view.clientWidth;
-        if (!hold && !reduce && max > 0 && !document.documentElement.classList.contains('m2-still')) {
-          pos = Math.abs(pos - view.scrollLeft) > 2 ? view.scrollLeft : pos;
-          pos += dt * 0.03;
-          if (pos >= max) pos = 0;
-          view.scrollLeft = pos;
-        } else pos = view.scrollLeft;
-        requestAnimationFrame(step);
-      })(0);
-    })();
 
     function bySlug(s) { return list.filter(function (x) { return x.slug === s; })[0] || null; }
     function go(slug, push) {
@@ -3424,7 +3386,127 @@
     [].forEach.call(main.querySelectorAll('.home-shop'), function (sec) {
       var row = sec.querySelector('.home-shop-row');
       if (row) homeRow(row, sec, labelOff);
+      if (row) near(row, function () {
+        cloth(function (R) {
+          R.mount({
+            view: row, host: sec, over: [40, 48],
+            pics: [].map.call(row.querySelectorAll('.home-card'), function (c) { return { img: c.querySelector('img'), box: c, name: c.getAttribute('href') || '' }; }).filter(function (p) { return p.img; })
+          });
+        });
+      });
     });
+  }
+
+  // the clothes in a row swing as it moves (motorella-rail.js, its own file, fetched when a row comes near). It draws them
+  // over their pictures; the row, its links and its names stay as they are, and so do the pictures if it can't be used
+  var clothQ = null;
+  function cloth(then) {
+    if (reduce) return;
+    if (window.MotorellaRail) { then(window.MotorellaRail); return; }
+    if (clothQ) { clothQ.push(then); return; }
+    clothQ = [then];
+    var s = document.createElement('script');
+    s.src = ASSETS + 'motorella-rail.min.js';
+    s.async = true;
+    s.onload = function () { var q = clothQ; clothQ = null; if (window.MotorellaRail) q.forEach(function (f) { f(window.MotorellaRail); }); };
+    document.head.appendChild(s);
+  }
+  function near(n, then) {
+    if (!('IntersectionObserver' in window)) { then(); return; }
+    var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); then(); } }, { rootMargin: '900px 0px' });
+    io.observe(n);
+  }
+
+  // the other products under a product: the row goes round without an end, drifts slowly on its own until a pointer or a
+  // finger is on it, and can be dragged with a mouse as the home page's row can. make(x) puts one product in the track
+  function othersRow(host, view, track, items, make, still) {
+    var els = [], n = items.length, w = 0, dead = false, dress = null, seen = false, raf = 0, last = 0;
+    var hold = false, touch = 0, pos = view.scrollLeft = 0, down = null, moved = false, v = 0, lx = 0, lt = 0;
+    var ac = 'AbortController' in window ? new AbortController() : null;
+    function on(t, k, f, o) { o = o || {}; if (ac) o.signal = ac.signal; t.addEventListener(k, f, o); }
+    function add(copy) {
+      items.forEach(function (x) {
+        var e = make(x);
+        if (copy) { e.setAttribute('aria-hidden', 'true'); e.tabIndex = -1; }
+        els.push(e);
+      });
+    }
+    function clothe() {
+      cloth(function (R) {
+        if (dead || !track.isConnected) return;
+        if (dress) dress.kill();
+        dress = R.mount({
+          view: view, host: host, over: [18, 0], zoom: true,
+          at: function () { return Math.abs(pos - view.scrollLeft) < 1.5 ? pos : view.scrollLeft; },
+          loop: function () { return w; },
+          pics: els.map(function (e, i) { return { img: e.querySelector('img'), box: e, name: e.textContent, like: i % n }; }).filter(function (p) { return p.img; })
+        });
+      });
+    }
+    // (enough of them, one after the other, to go round on any width of screen)
+    function fill() {
+      if (dead || !view.clientWidth) return;
+      var c = els.length;
+      if (!reduce && n > 3) {
+        if (c === n) add(true);
+        w = els[n].offsetLeft - els[0].offsetLeft;
+        while (w > 0 && (els.length / n - 1) * w < view.clientWidth + 60) add(true);
+      }
+      if (seen && els.length !== c) clothe();
+    }
+    add(false);
+    fill();
+    near(host, function () { seen = true; clothe(); });
+    if ('ResizeObserver' in window) { var ro = new ResizeObserver(fill); ro.observe(view); } else on(window, 'resize', fill);
+    on(view, 'pointerenter', function (e) { if (e.pointerType === 'mouse') hold = true; });
+    on(view, 'pointerleave', function () { if (!down) hold = false; });
+    on(view, 'touchstart', function () { touch = 1e15; v = 0; }, { passive: true });
+    on(view, 'touchend', function () { touch = performance.now() + 1600; }, { passive: true });
+    on(view, 'touchcancel', function () { touch = performance.now() + 1600; }, { passive: true });
+    on(view, 'pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button) return;
+      down = { x: e.clientX, s: view.scrollLeft };
+      moved = false; v = 0; lx = e.clientX; lt = performance.now();
+    });
+    on(window, 'pointermove', function (e) {
+      if (!down) return;
+      var dx = e.clientX - down.x;
+      if (!moved && Math.abs(dx) > 6) { moved = true; view.classList.add('is-drag'); }
+      if (!moved) return;
+      var s = down.s - dx;
+      if (w > 0) { if (s >= w) { down.s -= w; s -= w; } else if (s < 0) { down.s += w; s += w; } }
+      pos = view.scrollLeft = s;
+      var now = performance.now(), dt = Math.max(1, now - lt);
+      v = 0.8 * ((lx - e.clientX) / dt) + 0.2 * v;
+      lx = e.clientX; lt = now;
+    });
+    on(window, 'pointerup', function (e) {
+      if (!down) return;
+      down = null;
+      view.classList.remove('is-drag');
+      if (!moved || performance.now() - lt > 90) v = 0;
+      var r = view.getBoundingClientRect();
+      hold = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    });
+    on(view, 'click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, { capture: true });
+    on(view, 'dragstart', function (e) { e.preventDefault(); });
+    (function step(t) {
+      if (dead) return;
+      raf = requestAnimationFrame(step);
+      var dt = last ? Math.min(64, t - last) : 16;
+      last = t;
+      if (!view.clientWidth) return;
+      var s = view.scrollLeft, max = view.scrollWidth - view.clientWidth, by = 0;
+      if (Math.abs(pos - s) > 1.5) pos = s;
+      if (down && moved) return;
+      if (Math.abs(v) > 0.02) { by = v * dt; v *= Math.pow(0.95, dt / 16); }
+      else { v = 0; if (!hold && t > touch && !reduce && max > 0 && !still()) by = dt * 0.03; }
+      if (!by) return;
+      pos += by;
+      if (w > 0) { if (pos >= w) pos -= w; else if (pos < 0) pos += w; } else pos = Math.max(0, Math.min(max, pos));
+      view.scrollLeft = pos;
+    })(0);
+    return { kill: function () { if (dead) return; dead = true; cancelAnimationFrame(raf); if (ac) ac.abort(); if (ro) ro.disconnect(); if (dress) dress.kill(); dress = null; } };
   }
 
   // a product row: drag with a mouse (a swipe or a trackpad already scrolls it), the arrows step two cards at a time;

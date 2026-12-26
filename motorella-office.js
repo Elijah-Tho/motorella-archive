@@ -1,5 +1,5 @@
 /*! Motorella: the office in the home page's tiles. Loaded by motorella-v2.js when the tiles come near.
- *  Flat it is the tiles; the small box with the faint arrows stands them up as rooms. (site-1.6.56) */
+ *  Flat it is the tiles; the small box with the faint arrows stands them up as rooms. (site-1.6.57) */
 (function () {
 'use strict';
 if (window.__motorellaOffice) return; window.__motorellaOffice = true;
