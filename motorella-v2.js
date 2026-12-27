@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.63/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.64/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -37,7 +37,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.63/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.64/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -2483,6 +2483,37 @@
       return 'In stock';
     }
 
+    // the last photo, the piece turned over by hand: it can be switched off under Preferences, and comes and goes with its
+    // square while the rest of the page stays as it is
+    var shotsNow = [], dotOf = null;
+    function turnShot(d, shots) {
+      if (!XP.turn || !d.flat || !d.back || d.back === d.flat || !turnable()) return null;
+      var tf = models.photo.cloneNode(true);
+      if (tf.tagName === 'IMG' || !tf.querySelector('img')) return null;
+      holders.photo.appendChild(tf);
+      shots.push(tf);
+      turn = turnOver(tf, d);
+      return tf;
+    }
+    function turnSet(chosen) {
+      if (!chosen || !cur || !holders.photo || !models.photo) return;
+      if (XP.turn && !turn) {
+        var f = turnShot(cur, shotsNow);
+        if (f && dotOf) dotOf(f, shotsNow.length - 1);
+      } else if (!XP.turn && turn) {
+        var g = shotsNow.pop(), b = holders.dot && holders.dot.querySelector('.m2-turn-dot');
+        turn.kill();
+        turn = null;
+        g.parentNode.removeChild(g);
+        if (b) b.parentNode.removeChild(b);
+      } else return;
+      var dots = holders.dot && (q('dots') || holders.dot);
+      if (dots) dots.style.display = shotsNow.length < 2 ? 'none' : '';
+      sealOn(shotsNow[shotsNow.length - 1], !!turn);
+      if (H.onMove) H.onMove();
+      markMove();
+    }
+
     function render(d) {
       cur = d;
       sel = null;
@@ -2500,7 +2531,7 @@
       document.title = d.title + ' — motorella';
 
       // the photos and their squares
-      var shots = [];
+      var shots = shotsNow = [];
       if (holders.photo && models.photo) {
         holders.photo.innerHTML = '';
         d.imgs.forEach(function (u, i) {
@@ -2513,19 +2544,12 @@
         });
         // one more at the end, for a piece with a photo of its front and its back: the piece itself, turned over by hand
         if (turn) { turn.kill(); turn = null; }
-        if (d.flat && d.back && d.back !== d.flat && turnable()) {
-          var tf = models.photo.cloneNode(true);
-          if (tf.tagName !== 'IMG' && tf.querySelector('img')) {
-            holders.photo.appendChild(tf);
-            shots.push(tf);
-            turn = turnOver(tf, d);
-          }
-        }
+        turnShot(d, shots);
         sealOn(shots[shots.length - 1], !!turn);
       }
       if (holders.dot && models.dot) {
         holders.dot.innerHTML = '';
-        shots.forEach(function (f, i) {
+        dotOf = function (f, i) {
           var b = models.dot.cloneNode(true);
           b.style.backgroundColor = d.colorHex;
           b.setAttribute('role', 'button');
@@ -2533,7 +2557,8 @@
           if (f.classList.contains('m2-turn')) { b.classList.add('m2-turn-dot'); b.setAttribute('aria-label', 'Turn it over'); }
           b.addEventListener('click', function () { goShot(i); });
           holders.dot.appendChild(b);
-        });
+        };
+        shots.forEach(dotOf);
         var dots = q('dots') || holders.dot;
         dots.style.display = shots.length < 2 ? 'none' : '';
       }
@@ -2706,6 +2731,7 @@
       var s = new URLSearchParams(location.search).get('product');
       if (s) go(s, false);
     });
+    xpWhen('turn', turnSet);
     xpWhen('seal sealColor', function (chosen) { if (chosen) { if (sealNow && XP.seal) sealNow.set(XP.sealColor); else seal(); } });
     catalog().then(function (ps) {
       list = ps;
@@ -3671,8 +3697,8 @@
   // a default changed here later still reaches everyone who left it alone. What is not used is not even fetched: the
   // seal, the tape, the lining and the side label are in a file of their own, motorella-extras.js.
   var XP_KEY = 'motorella_experience_v1';
-  var XP_DEF = { mark: 'powered', color: 'black', box: 'none', photos: 'white', place: 'beside', label: 'grey', tiles: true, clothes: true, shop: false, doors: false, doorColor: 'steel', lining: false, liningColor: 'blue', seal: false, sealColor: 'white', tape: false };
-  var XP_SIMPLE = { mark: 'off', tiles: false, clothes: false, shop: false, doors: false, lining: false, seal: false, tape: false };
+  var XP_DEF = { mark: 'powered', color: 'black', box: 'none', photos: 'white', place: 'beside', label: 'grey', tiles: true, clothes: true, turn: true, shop: false, doors: false, doorColor: 'steel', lining: false, liningColor: 'blue', seal: false, sealColor: 'white', tape: false };
+  var XP_SIMPLE = { mark: 'off', tiles: false, clothes: false, turn: false, shop: false, doors: false, lining: false, seal: false, tape: false };
   var XP_LIST = {
     mark: [['off', 'Off'], ['powered', 'Powered by Nullwrk'], ['label', 'Side label']],
     color: [['black', 'Off-black', '#1b1c1f'], ['grey', 'Grey', '#a4a5a9'], ['blue', 'Blue', '#1c3eec'], ['glass', 'Glass', 'linear-gradient(135deg,#fff,#c9ccd4)']],
@@ -4146,7 +4172,7 @@
     item(el('div', 'm2e-r', g), 'Default', 'radio', function () { return xpIs(XP_DEF); }, function () { xpSet(XP_DEF); });
     item(el('div', 'm2e-r', g), 'Simple', 'radio', function () { return xpIs(XP_SIMPLE); }, function () { xpSet(XP_SIMPLE); });
     g = group('Features', true);
-    [['tiles', 'Office tiles'], ['clothes', 'Moving clothes'], ['shop', 'Shop logo'], ['doors', 'Page doors', 'doorColor'], ['lining', 'Page lining', 'liningColor'], ['seal', 'Product seal', 'sealColor'], ['tape', 'Sold out tape']].forEach(function (f) {
+    [['tiles', 'Office tiles'], ['clothes', 'Moving clothes'], ['turn', 'Front and back'], ['shop', 'Shop logo'], ['doors', 'Page doors', 'doorColor'], ['lining', 'Page lining', 'liningColor'], ['seal', 'Product seal', 'sealColor'], ['tape', 'Sold out tape']].forEach(function (f) {
       var r = el('div', 'm2e-r', g);
       item(r, f[1], 'checkbox', function () { return XP[f[0]]; }, function () { var p = {}; p[f[0]] = !XP[f[0]]; xpSet(p); });
       if (!f[2]) return;
