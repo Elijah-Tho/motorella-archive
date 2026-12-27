@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.61/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.62/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -37,7 +37,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.61/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.62/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -3844,7 +3844,50 @@
     return false;
   }
   // (it steps aside for words that pass where it stands)
+  var markEach = 0, markSoon = 0;
   var MARK_TEXT = '.m2f-links,.m2n-text,.m2n-photo,.m2d-title,.m2d-body > *,main.m2d p,main.m2d h1,main.m2d h2,main.m2d li,.pv-side,.home-shop-text,.pv-others-label,[data-p="other-title"],.m2p-rail-lab,.m2p-rail-ci,.home-tiles-grid';
+  // (in the shop the photos are clothes cut out on the white page: the letters turn white along the outline of the piece itself)
+  var CLOTH = 576;
+  function clothOf(im) {
+    var u = im.currentSrc || im.src;
+    if (im.__cloth && im.__cloth.u === u) return im.__cloth.m;
+    if (!u || !im.complete || !im.naturalWidth) return null;
+    var c = im.__cloth = { u: u, m: null };
+    fetch(u, { mode: 'cors' }).then(function (r) { return r.blob(); }).then(function (b) { return createImageBitmap(b); }).then(function (bm) {
+      var k = CLOTH / Math.max(bm.width, bm.height), w = Math.max(1, Math.round(bm.width * k)), h = Math.max(1, Math.round(bm.height * k));
+      var v = document.createElement('canvas'); v.width = w; v.height = h;
+      var x = v.getContext('2d'), m = new Uint8Array(w * h);
+      x.drawImage(bm, 0, 0, w, h);
+      var p = x.getImageData(0, 0, w, h).data;
+      for (var i = 0; i < m.length; i++) { var a = p[i * 4 + 3] / 255; m[i] = (0.2126 * p[i * 4] + 0.7152 * p[i * 4 + 1] + 0.0722 * p[i * 4 + 2]) * a + 255 * (1 - a) < 172 ? 1 : 0; }
+      c.m = { w: w, h: h, m: m };
+      markMove();
+    }).catch(function () {});
+    return null;
+  }
+  // the parts of the box that lie on a piece, row by row, in the box's own measure
+  function onCloth(box) {
+    var out = [];
+    [].forEach.call(document.querySelectorAll('.product-grid .product-image'), function (im) {
+      var r = im.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8 || r.left > box.right || r.right < box.left || r.top > box.bottom || r.bottom < box.top) return;
+      var g = clothOf(im), card = im.closest('.product-card');
+      if (!g) return;
+      // (a piece still fading in: look again in a moment)
+      if (+getComputedStyle(im).opacity < 0.5 || (card && +getComputedStyle(card).opacity < 0.5)) { clearTimeout(markSoon); markSoon = setTimeout(markMove, 120); return; }
+      var z = Math.min(r.width / g.w, r.height / g.h), ox = r.left + (r.width - g.w * z) / 2, oy = r.top + (r.height - g.h * z) / 2;
+      for (var y = Math.floor(box.top) - 1; y < box.bottom + 2; y += 0.5) {
+        var gy = Math.floor((y + 0.25 - oy) / z);
+        if (gy < 0 || gy >= g.h) continue;
+        for (var x = Math.floor(box.left) - 1, a = null; x <= box.right + 2.5; x += 0.5) {
+          var gx = Math.floor((x + 0.25 - ox) / z), on = x < box.right + 2 && gx >= 0 && gx < g.w && g.m[gy * g.w + gx];
+          if (on && a === null) a = x;
+          if (!on && a !== null) { out.push([a - box.left, y - box.top, x - box.left]); a = null; }
+        }
+      }
+    });
+    return out;
+  }
   function inTheWay(r) {
     // (once the end of the page has come up to it, it does not come back between one part of the footer and the next)
     if ([].some.call(document.querySelectorAll('.m2f-links,.m2n'), function (n) { var t = n.getBoundingClientRect(); return t.height > 1 && t.top < r.bottom + 46; })) return true;
@@ -3871,6 +3914,13 @@
     var box = { left: r.left, right: r.right, top: r.top + dy, bottom: r.bottom + dy };
     MW.root.classList.toggle('is-away', inTheWay(box));
     var L = bandsAt(box.left + 10), white = function (q) { return XP.box === 'none' && (XP.photos === 'white' && q.d && !paleAt(q.n) || XP.color === 'glass' && q.d && !paleAt(q.n)); };
+    var on = SHOP && XP.box === 'none' && (XP.photos === 'white' || XP.color === 'glass') ? onCloth(box) : [];
+    if (on.length) {
+      var cut = on.map(function (q) { return 'M' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + 'H' + q[2].toFixed(1) + 'v.5H' + q[0].toFixed(1) + 'Z'; }).join('');
+      MW.k.style.clipPath = "path(evenodd,'M-80 -80H900V900H-80Z" + cut + "')";
+      MW.w.style.clipPath = "path('" + cut + "')";
+      return;
+    }
     MW.k.style.clipPath = bandPath(L, function (q) { return !white(q); }, 0, box.top);
     MW.w.style.clipPath = bandPath(L, white, 0, box.top);
   }
@@ -3916,6 +3966,10 @@
     window.addEventListener('scroll', markMove, { passive: true });
     window.addEventListener('resize', markMove);
     window.addEventListener('load', markMove);
+    // (the shop's pieces move about when the filter changes, without the page scrolling)
+    if (SHOP) ['click', 'change'].forEach(function (t) {
+      document.addEventListener(t, function () { var end = Date.now() + 1600; clearInterval(markEach); markEach = setInterval(function () { markMove(); if (Date.now() > end) clearInterval(markEach); }, 40); }, true);
+    });
     [500, 1500, 3000].forEach(function (t) { setTimeout(markMove, t); });
     if ('ResizeObserver' in window) new ResizeObserver(markMove).observe(document.body);
   }

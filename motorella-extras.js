@@ -1,5 +1,5 @@
 /*! Motorella: the things a visitor can switch on in Preferences (the seal, the tape, the side label, the lining).
- *  Loaded by motorella-v2.js when one of them is chosen, and not before. (site-1.6.61) */
+ *  Loaded by motorella-v2.js when one of them is chosen, and not before. (site-1.6.62) */
 (function () {
 'use strict';
 if (window.MotorellaExtras) return;
