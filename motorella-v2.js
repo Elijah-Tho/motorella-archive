@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.66/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.67/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -37,7 +37,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.66/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.67/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -203,10 +203,13 @@
     // (a card's pictures are swiped through: a finger, a trackpad's sideways swipe or a mouse drag)
     'html.m2.mh-shop .product-card .product-image{touch-action:pan-y;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}',
     // (the products come in one by one, blurred and fading, once the page is showing: see reveal())
-    'html.m2.mh-shop .product-card:not(.m2-in){opacity:0!important;-webkit-filter:blur(12px)!important;filter:blur(12px)!important;transform:translateY(-28px)!important}',
+    'html.m2.mh-shop .product-card.product-card.product-card.product-card:not(.m2-in){opacity:0!important;-webkit-filter:blur(12px)!important;filter:blur(12px)!important;transform:translateY(-28px)!important}',
     'html.m2.mh-shop .product-card{transition:opacity 450ms ease,filter 450ms ease,transform 450ms ease}',
     // (not in yet: hidden at once, with no fade of its own, so nothing shows before its turn)
-    'html.m2.mh-shop .product-card:not(.m2-in){transition:none!important;animation:none!important}',
+    'html.m2.mh-shop .product-card.product-card.product-card.product-card:not(.m2-in){transition:none!important;animation:none!important}',
+    // (one entrance, whatever filter the page opens with: the page's own filter marks its products with a quicker fade, which
+    // would take the place of this one)
+    'html.m2.mh-shop .product-card.m2-in:not(.mtla-fade-out){opacity:1!important;-webkit-filter:blur(0)!important;filter:blur(0)!important;transform:none!important;transition:opacity 450ms ease,filter 450ms ease,transform 450ms ease!important}',
     // (while a filter is choosing: the page's own all-out, all-in fade stands aside and glide() moves the products)
     'html.m2.m2-glide.mh-shop .product-card.m2-in{opacity:1!important;-webkit-filter:none!important;filter:none!important;transform:none!important;transition:none!important;animation:none!important}',
     'html.m2.mh-shop .product-card.m2-gone{visibility:hidden!important}',
@@ -464,6 +467,7 @@
     // (the © row in the shop footer's own lettering)
     '.m2x .m2x-row{font:400 10px/20px Arial,Helvetica,sans-serif;letter-spacing:.4px;color:#aeaeae;text-transform:none}',
     '.m2x .m2x-row a{color:inherit;text-decoration:none}',
+    '.mtla-footer a{text-underline-offset:2px;transition:color .2s ease}.mtla-footer a:focus-visible,.mtla-footer a:active{color:' + INK + '!important;text-decoration:underline!important}@media (any-hover:hover){.mtla-footer a:hover{color:' + INK + '!important;text-decoration:underline!important}}',
     'html.m2-xend .mhome-foot{display:none!important}',
     // pages of one screen (the looks, the archive, a collection): they stay as they are, and the footer waits just
     // below the first screen. The page scrolls now, and what was pinned to the screen scrolls away with it
@@ -1160,7 +1164,19 @@
         timer = 0;
         var q = queue.sort(function (a, b) { return list.indexOf(a) - list.indexOf(b); });
         queue = [];
-        q.forEach(function (c, i) { setTimeout(function () { c.classList.add('m2-in'); }, i * 70); });
+        // (each in its turn, and with its picture there: with a filter on, products come up from further down the page,
+        // whose pictures the browser had not fetched yet)
+        var by = Date.now() + 1600;
+        (function next(i, at) {
+          if (i >= q.length) return;
+          var c = q[i], im = c.querySelector('.product-image'), went = false;
+          var go = function () { if (went) return; went = true; var w = Math.max(0, at - Date.now()); setTimeout(function () { c.classList.add('m2-in'); next(i + 1, Date.now() + 70); }, w); };
+          if (!im || im.complete || Date.now() > by) { go(); return; }
+          im.loading = 'eager';
+          im.addEventListener('load', go, { once: true });
+          im.addEventListener('error', go, { once: true });
+          setTimeout(go, Math.max(0, by - Date.now()));
+        })(0, 0);
       }
       function begin() {
         io = new IntersectionObserver(function (es) {
@@ -1333,11 +1349,12 @@
           if (c.__m2tape || c.__m2untaped || !im) return;
           var o = c.__m2tape = { c: c, t: null, b: null };
           c.classList.add('m2-taped');
-          o.b = btn('m2-tag m2-tape-b', c, 'Notify me');
+          o.b = btn('m2-tag m2-tape-b', c);
+          el('span', '', o.b, 'Notify me');
           o.b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); notify.open(productOfCard(c)); });
           o.t = X.tape(c, im, i, {
             at: function (x, y) { o.b.style.left = x + 'px'; o.b.style.top = y + 'px'; },
-            off: function () { c.__m2untaped = true; o.b.classList.add('is-on'); }
+            off: function () { c.__m2untaped = true; o.b.classList.add('is-on'); setTimeout(function () { o.b.classList.add('is-in'); }, 1000); }
           });
           taped.push(o);
         });
@@ -4069,17 +4086,12 @@
     return (DR = { root: r, size: size });
   }
   function doors(shut, still) {
-    var o = doorsMake(), de = document.documentElement;
+    var o = doorsMake();
     if (still) o.root.classList.add('is-still');
-    // (panels with a blur of their own rest while the frosted doors are in front: two blurs, one behind the other, leave
-    // a streak down the glass in Chrome)
-    if (shut) de.classList.add('m2-doors');
     void o.root.offsetWidth;
     o.root.classList.toggle('is-shut', shut);
     void o.root.offsetWidth;
     if (still) o.root.classList.remove('is-still');
-    clearTimeout(o.t);
-    if (!shut) o.t = setTimeout(function () { de.classList.remove('m2-doors'); }, 620);
   }
   function goTo(url) {
     if (!XP.doors || reduce || LANDING) { location.href = url; return; }
@@ -4182,11 +4194,13 @@
     '.d-frosted .m2dr-g{display:block}.d-frosted .m2dr-f{background:rgba(250,250,250,.56)}.m2dr-p{-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}',
     '.m2dr.d-blue{color:#fff}.d-blue .m2dr-f{background:#1c3eec}',
     '.m2dr-f.a::after{content:"";position:absolute;right:0;top:0;bottom:0;width:1px;background:rgba(27,28,31,.18)}.d-blue .m2dr-f.a::after{background:rgba(255,255,255,.3)}',
-    'html.m2-doors body *,html.m2-doors body *::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}',
     // the arc beside NULLWRK in the shop, and the words that stand there until that line has clothes
     '.m2-arc{display:inline-block;width:20px;height:auto;margin-right:6px;vertical-align:1px;overflow:visible}',
     'html.m2.mh-shop .product-grid > .m2-none{grid-column:1/-1!important}',
-    '.m2-tape-b{position:absolute;z-index:3;transform:translate(-50%,-50%);opacity:0;pointer-events:none;transition:opacity .4s ease,color .2s ease}.m2-tape-b.is-on{opacity:1;pointer-events:auto}',
+    // (the box under the tape: once the tape is off it opens from its middle to both sides, and its words come in after it)
+    '.m2-tag.m2-tape-b{position:absolute;z-index:3;transform:translate(-50%,-50%);background:rgba(255,255,255,.92);opacity:0;pointer-events:none;clip-path:inset(0 50% round 3px)}.m2-tape-b span{display:block;opacity:0}',
+    '.m2-tag.m2-tape-b.is-on{opacity:1;pointer-events:auto;clip-path:inset(0 0 round 3px);transition:opacity .16s ease .14s,clip-path .62s cubic-bezier(.22,.8,.2,1) .14s}.m2-tape-b.is-on span{opacity:1;transition:opacity .42s ease .42s}',
+    '.m2-tag.m2-tape-b.is-in{clip-path:none;transition:color .2s ease,border-color .2s ease}@media (prefers-reduced-motion:reduce){.m2-tag.m2-tape-b,.m2-tag.m2-tape-b.is-on{clip-path:none}}',
     '.m2-tag{height:26px;box-sizing:border-box;margin:0;padding:0 13px;border:1px solid #e3e3e3;border-radius:3px;background:rgba(255,255,255,.72);cursor:pointer;font:700 10px/24px ' + F + ';letter-spacing:.08em;text-transform:uppercase;color:#4a4a4d;transition:color .2s ease,border-color .2s ease}@media (any-hover:hover){.m2-tag:hover{color:#111;border-color:#c9c9cb}}',
     'html.m2 .sidebar{transition:opacity .3s ease}html.m2 .sidebar.m2-bar-away{opacity:0;pointer-events:none}',
     '.m2-taped > .mh-soldout{display:none!important}html:has(.m2-taped:hover) .mh-tip{opacity:0!important}',
