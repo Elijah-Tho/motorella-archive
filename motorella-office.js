@@ -1,5 +1,5 @@
 /*! Motorella: the office in the home page's tiles. Loaded by motorella-v2.js when the tiles come near.
- *  Flat it is the tiles; the small box with the faint arrows stands them up as rooms. (site-1.6.59) */
+ *  Flat it is the tiles; the small box with the faint arrows stands them up as rooms. (site-1.6.60) */
 (function () {
 'use strict';
 if (window.__motorellaOffice) return; window.__motorellaOffice = true;
@@ -393,19 +393,19 @@ function MOUNT(g){
  if(g.__office)return;g.__office=1;
  var sec=g.closest('.home-tiles')||g.parentNode,img=g.querySelector('img'),A=g.querySelector('.home-tile-a');if(!img||!A)return;
  var t=document.createElement('canvas');if(!t.getContext('webgl2'))return;t=null;
- var still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),C=el('div','mto',sec),st=el('style','',C),seen=true,loops=[],rf=0,last=0;st.textContent=CSS;C.style.visibility='hidden';
+ var still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),C=el('div','mto',sec),st=el('style','',C),seen=true,sight=true,want=!window.MotorellaTiles||window.MotorellaTiles(),up=false,loops=[],rf=0,last=0;st.textContent=CSS;C.style.visibility='hidden';
  var bx=el('div','mto-b',C),s={on:function(t,n,f,o){t.addEventListener(n,f,o||{})},later:setTimeout.bind(window),loop:function(f){loops.push(f);kick()},at:function(e){return {x:e.clientX,y:e.clientY}},rect:function(n){var r=n.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}},kill:function(){},dead:false};
  function kick(){if(!rf&&seen&&!document.hidden){last=0;rf=requestAnimationFrame(step)}}
  function step(n){rf=0;if(!seen||document.hidden)return;var dt=Math.max(1,Math.min(64,n-(last||n-16)));last=n;loops.forEach(function(f){f(dt,n)});rf=requestAnimationFrame(step)}
  var GO={shop:'/motorella-shop',looks:'/motorella-looks',archive:'/motorella-archive',collection:g.getAttribute('data-href')||'/motorella-classic-01'};GO.photo=GO.collection;
- var O=OFFICE(s,bx,{img:img.currentSrc&&img.naturalWidth>=400?img.currentSrc:img.src,still:still,go:function(k){if(GO[k])location.href=GO[k]},
-  ready:function(){size();s.later(function(){C.style.visibility='';g.classList.add('is-office')},120)},fail:function(){seen=false;C.remove();g.classList.remove('is-office')}});
+ var O=OFFICE(s,bx,{img:img.currentSrc&&img.naturalWidth>=400?img.currentSrc:img.src,still:still,go:function(k){if(GO[k]){if(window.MotorellaGo)window.MotorellaGo(GO[k]);else location.href=GO[k]}},
+  ready:function(){size();s.later(function(){up=true;C.style.visibility='';if(want)g.classList.add('is-office');else C.style.display='none'},120)},fail:function(){seen=false;C.remove();g.classList.remove('is-office')}});
  function size(){var a=A.getBoundingClientRect(),c=sec.getBoundingClientRect();if(!a.width)return;/* one box, across and down, from the first tile (three by two, its borders shared with the next) */
   var S=(a.width-1)/3,vy=(a.height-1)/2,ox=a.left-c.left,oy=a.top-c.top,vw=c.width,R=7.071*S,x=ox+6*S,cx=null;if(x+R>vw-4)cx=vw/2;else if(x-R<6)cx=R+8;
   O.size({w:Math.round(Math.min(vw,ox+13.1*S+90)),h:Math.round(oy+4*vy+4.085*S+.42*S+14),ox:ox,oy:oy,S:S,vy:vy,cx:cx,dy:6})}
  size();if('ResizeObserver' in window)new ResizeObserver(function(){size();kick()}).observe(sec);else window.addEventListener('resize',size);
- if('IntersectionObserver' in window)new IntersectionObserver(function(e){seen=e[e.length-1].isIntersecting;kick()},{rootMargin:'80px'}).observe(sec);
- document.addEventListener('visibilitychange',kick);window.MotorellaOffice=O;O.s=s}
+ if('IntersectionObserver' in window)new IntersectionObserver(function(e){sight=e[e.length-1].isIntersecting;seen=sight&&want;kick()},{rootMargin:'80px'}).observe(sec);
+ document.addEventListener('visibilitychange',kick);window.MotorellaOffice=O;/* Preferences: the tiles as they were, or the ones that stand up */O.show=function(on){want=!!on;C.style.display=want?'':'none';if(up)g.classList.toggle('is-office',want);seen=sight&&want;if(want){size();kick()}};if(!want)O.show(false);O.s=s}
 [].forEach.call(document.querySelectorAll('.home-tiles-grid'),MOUNT);
 
 })();

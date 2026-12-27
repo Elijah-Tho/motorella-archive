@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.57/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.60/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -19,6 +19,8 @@
  *   details beside them, a size chart in inches or centimetres, the other products' rail, then the footer and sign-up.
  * - A notice about cookies at the foot of the screen on a first visit (and again after a long while away).
  * - The collection pictures' panels (classic views) take the same white.
+ * - Preferences > Expand: what a visitor can change about the site (the wordmark at the left, the tiles that stand up,
+ *   the clothes that move, the shop's logo, doors between pages, the lining, the seal, the tape). See "the experience".
  */
 (function () {
   'use strict';
@@ -35,7 +37,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.57/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.60/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -970,6 +972,7 @@
     cancelAnimationFrame(inkT);
     inkT = requestAnimationFrame(function () {
       if (!H.root) return;
+      if (cutHeader()) return;
       [H.menu, H.root.querySelector('.m2h-logo'), H.cart].forEach(function (n) {
         if (!n) return;
         var r = n.getBoundingClientRect();
@@ -1012,7 +1015,17 @@
         return { n: n, b: b };
       });
       lineSets.push(bs);
+      arcs();
       return w;
+    }
+    // (Shop logo in Preferences: the arc, small, to the left of NULLWRK. The words keep their underline, under the
+    // pointer and while chosen)
+    function arcs() {
+      lineSets.forEach(function (bs) {
+        var b = bs[1].b, a = b.querySelector('.m2-arc');
+        if (XP.shop && !a) b.insertAdjacentHTML('afterbegin', arcSvg('m2-arc'));
+        else if (!XP.shop && a) a.parentNode.removeChild(a);
+      });
     }
     function setLine(n) {
       glide(function () { line = n; lineNow(); }, 'line');
@@ -1302,9 +1315,44 @@
       var ce = document.querySelector('[data-product-count]') || document.querySelector('.text-block-5');
       if (ce && opened) { if (reduce) { if (ce.textContent !== String(n)) ce.textContent = n; } else tick(ce, n); }
       if (!none) none = el('div', 'm2-none', null, 'No products here yet');
+      // (nothing in the Nullwrk line yet: with the shop logo on, the logo stands in for its clothes)
+      var logo = XP.shop && line === 'nullwrk';
+      if (!!none.__logo !== logo) {
+        none.__logo = logo;
+        none.className = 'm2-none' + (logo ? ' m2-nwk' : '');
+        none.innerHTML = logo ? logoSvg('') : '';
+        if (!logo) none.textContent = 'No products here yet';
+        else btn('m2-tag', none, 'Notify me').addEventListener('click', function (e) { e.stopPropagation(); notify.open({ title: 'Nullwrk', color: '', slug: '', sizes: [], soldOut: true, soon: true }); });
+      }
+      tapes();
       if (!n) { if (none.parentNode !== grid) grid.appendChild(none); }
       else if (none.parentNode) none.parentNode.removeChild(none);
     }
+
+    xpWhen('shop', function (chosen) { arcs(); if (chosen) count(); });
+
+    // ---- sold out: taped shut (Preferences). Pulled off, the tape stays off until the page is opened again
+    var taped = [];
+    function tapes() {
+      if (!XP.tape) { taped.forEach(function (o) { if (o.t) o.t.kill(); if (o.b && o.b.parentNode) o.b.parentNode.removeChild(o.b); o.c.__m2tape = null; o.c.classList.remove('m2-taped'); }); taped = []; return; }
+      extras(function (X) {
+        if (!XP.tape) return;
+        cards().filter(isOut).forEach(function (c, i) {
+          var im = c.querySelector('.product-image');
+          if (c.__m2tape || c.__m2untaped || !im) return;
+          var o = c.__m2tape = { c: c, t: null, b: null };
+          c.classList.add('m2-taped');
+          o.b = btn('m2-tag m2-tape-b', c, 'Notify me');
+          o.b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); notify.open(productOfCard(c)); });
+          o.t = X.tape(c, im, i, {
+            at: function (x, y) { o.b.style.left = x + 'px'; o.b.style.top = y + 'px'; },
+            off: function () { c.__m2untaped = true; o.b.classList.add('is-on'); }
+          });
+          taped.push(o);
+        });
+      });
+    }
+    xpWhen('tape', function () { tapes(); });
 
     // ---- FILTER: the fabric button's three dots, as words
     var STATE = ['blue', 'pink', 'green'];
@@ -1790,7 +1838,7 @@
     window.addEventListener('click', function (e) {
       var c = e.target.closest && e.target.closest('.product-card');
       if (!c) return;
-      if (e.target.closest('[data-size-toggle],.mtla-color-picker,.mtla-color-dot')) return;
+      if (e.target.closest('[data-size-toggle],.mtla-color-picker,.mtla-color-dot,.mx-tape,.m2-tape-b')) return;
       if (c.__m2swiped && Date.now() - c.__m2swiped < 600) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       // (sold out: the NOTIFY ME tag, a size, or with a mouse the picture itself, where the pointer says NOTIFY ME, open
       // the sign-up; the name still goes to the product's page. A size that alone is sold out opens it for that size)
@@ -1815,7 +1863,7 @@
       e.preventDefault();
       e.stopImmediatePropagation();
       c.classList.remove('mh-sz');
-      location.href = P.product + '?product=' + encodeURIComponent(data(c).slug);
+      goTo(P.product + '?product=' + encodeURIComponent(data(c).slug));
     }, true);
 
     // arriving at a product's address
@@ -1989,7 +2037,7 @@
       put('Size', z || 'Any');
       // (one size of a product that is otherwise in stock: the line names it)
       tt.textContent = cur.title + ' ';
-      el('span', 'm2-so', tt, cur.soldOut ? '- SOLD OUT' : '- ' + (z ? 'SIZE ' + z + ' ' : '') + 'SOLD OUT');
+      if (!cur.soon) el('span', 'm2-so', tt, cur.soldOut ? '- SOLD OUT' : '- ' + (z ? 'SIZE ' + z + ' ' : '') + 'SOLD OUT');
     }
     function open(d, z) {
       if (!d || !build()) return false;
@@ -2013,7 +2061,7 @@
       });
       zz.style.display = outs.length > 1 ? '' : 'none';
       vv.href = P.product + '?product=' + encodeURIComponent(d.slug);
-      vv.style.display = path === P.product && new URLSearchParams(location.search).get('product') === d.slug ? 'none' : '';
+      vv.style.display = !d.slug || path === P.product && new URLSearchParams(location.search).get('product') === d.slug ? 'none' : '';
       put('Product', d.title);
       put('Colour', color);
       var hit = outs.filter(function (s) { return s.code === z || s.label === z; })[0];
@@ -2145,6 +2193,8 @@
       if (!s) return;
       var cx = img.offsetLeft + W / 2, cy = img.offsetTop + H / 2, c = s * K, nar = narrow(), hw = nar ? Math.min(s, f.clientWidth) * 0.82 : s;
       size = s;
+      f.__at = { cx: cx, cy: cy, s: s };
+      if (f.__placed) f.__placed(f.__at);
       cv.style.cssText = 'left:' + (cx - c / 2) + 'px;top:' + (cy - c / 2) + 'px;width:' + c + 'px;height:' + c + 'px';
       hit.style.cssText = 'left:' + (cx - hw / 2) + 'px;top:' + (cy - s / 2) + 'px;width:' + hw + 'px;height:' + s + 'px';
       w.style.top = Math.min(f.clientHeight - 30, cy + s / 2 + (nar ? 2 : 16)) + 'px';
@@ -2264,7 +2314,7 @@
           m.crossOrigin = 'anonymous';
           m.onload = function () {
             if (dead || !g) return;
-            try { put(k * 2, m); put(k * 2 + 1, relief(m), true); lines[k] = outline(m); } catch (e) { return; }
+            try { put(k * 2, m); put(k * 2 + 1, relief(m), true); lines[k] = outline(m); if (!k) { f.__lines = lines[0].l; if (f.__placed && f.__at) f.__placed(f.__at); } } catch (e) { return; }
             if (!--need) { place(); f.classList.add('is-live'); }
           };
           m.onerror = function () { if (again && !dead) get(url + (url.indexOf('?') < 0 ? '?' : '&') + 'turn=1', false); };
@@ -2274,6 +2324,7 @@
       });
     }
     function draw() {
+      if (f.__turned) f.__turned(A);
       if (!g || need) return;
       g.clearColor(0, 0, 0, 0);
       g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
@@ -2466,6 +2517,7 @@
             turn = turnOver(tf, d);
           }
         }
+        sealOn(shots[shots.length - 1], !!turn);
       }
       if (holders.dot && models.dot) {
         holders.dot.innerHTML = '';
@@ -2650,6 +2702,7 @@
       var s = new URLSearchParams(location.search).get('product');
       if (s) go(s, false);
     });
+    xpWhen('seal sealColor', function (chosen) { if (chosen) { if (sealNow && XP.seal) sealNow.set(XP.sealColor); else seal(); } });
     catalog().then(function (ps) {
       list = ps;
       if (!list.length) { root.classList.remove('is-loading'); return; }
@@ -2722,7 +2775,7 @@
     window.MotorellaConsent = {
       get: function () { return store(CONSENT_KEY); },
       // (reopened from the footer's Preferences: the notice opens on its choices)
-      open: function () { show(true); var k = document.querySelector('.m2k'); if (k && !k.classList.contains('is-more') && k.__m2more) k.__m2more(); }
+      open: function () { show(true, true); var k = document.querySelector('.m2k'); if (k) { k.__m2prefs(true); if (!k.classList.contains('is-more')) k.__m2more(); } }
     };
     // anything marked data-consent, or linking to #preferences (the footer's Preferences), reopens the choices
     document.addEventListener('click', function (e) {
@@ -2733,13 +2786,13 @@
       window.MotorellaConsent.open();
     }, true);
     if (saved && saved.t && Date.now() - saved.t < KEEP) return;
-    function show(force) {
+    function show(force, prefer) {
       if (document.querySelector('.m2k')) { document.querySelector('.m2k').classList.add('is-open'); return; }
       var k = el('div', 'm2k');
       k.setAttribute('role', 'dialog');
       k.setAttribute('aria-label', 'Cookie notice');
       var head = el('div', 'm2k-head', k);
-      el('b', '', head, 'Notice');
+      var name = el('b', '', head, 'Notice');
       var x = btn('m2k-x', head, '×');
       x.setAttribute('aria-label', 'Close and continue without accepting');
       var pol = window.MOTORELLA_POLICY || {};
@@ -2767,6 +2820,35 @@
         if (o[2]) el('small', '', lab, '(always on)');
         boxes[o[0]] = cb;
       });
+      // (everything a visitor can change about the site, kept folded away until asked for)
+      if (!LANDING) {
+        var ex = btn('m2k-exp', prefs.firstChild);
+        ex.innerHTML = 'Expand<i>+</i>';
+        ex.setAttribute('aria-expanded', 'false');
+        var fold = el('div', 'm2e-w', prefs.firstChild), t = 0;
+        settings(el('div', '', fold));
+        ex.addEventListener('click', function () {
+          var on = !k.classList.contains('is-exp');
+          fold.classList.add('m2e-go');
+          clearTimeout(t);
+          t = setTimeout(function () { fold.classList.remove('m2e-go'); }, 480);
+          k.classList.toggle('is-exp', on);
+          if (on && !narrow()) k.style.minWidth = k.offsetWidth + 'px';   // (it keeps its width while things in it come and go)
+          ex.innerHTML = (on ? 'Collapse<i>−' : 'Expand<i>+') + '</i>';
+          ex.setAttribute('aria-expanded', on ? 'true' : 'false');
+        });
+      }
+      // (the foot of Preferences, as in the shop's filter; what is chosen there counts at once)
+      var foot = el('div', 'm2e-foot', k), res = btn('m2e-reset', foot, 'Reset all');
+      res.addEventListener('click', function () { xpSet(XP_DEF); Object.keys(boxes).forEach(function (n) { if (n !== 'necessary') boxes[n].checked = false; }); now(); });
+      btn('', foot, 'Close').addEventListener('click', function () { k.classList.remove('is-open'); });
+      function now() {
+        if (k.classList.contains('is-prefs')) { store(CONSENT_KEY, { choice: 'custom', prefs: picked(), t: Date.now() }); document.dispatchEvent(new CustomEvent('motorella:consent', { detail: picked() })); }
+        live();
+      }
+      function live() { res.classList.toggle('is-live', !xpIs(XP_DEF) || Object.keys(boxes).some(function (n) { return n !== 'necessary' && boxes[n].checked; })); }
+      opts.addEventListener('change', now);
+      if (xpUi) { var ui0 = xpUi; xpUi = function () { ui0(); live(); }; }
       var row = el('div', 'm2k-row', k);
       var more = btn('m2k-more', row, 'Learn more and customise');
       var right = el('span', '', row);
@@ -2785,11 +2867,21 @@
         k.classList.toggle('is-more', on);
         more.textContent = on ? 'Save my choices' : 'Learn more and customise';
       };
+      // (opened from the footer's Preferences: only the choices, without the notice's words)
+      k.__m2prefs = function (on) {
+        k.classList.toggle('is-prefs', on);
+        k.setAttribute('aria-label', on ? 'Preferences' : 'Cookie notice');
+        name.textContent = on ? 'Preferences' : 'Notice';
+        x.setAttribute('aria-label', on ? 'Close' : 'Close and continue without accepting');
+        if (on) { var c = (store(CONSENT_KEY) || {}).prefs || {}; Object.keys(boxes).forEach(function (n) { if (n !== 'necessary') boxes[n].checked = !!c[n]; }); live(); }
+      };
+      if (prefer) k.__m2prefs(true);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && k.classList.contains('is-prefs')) k.classList.remove('is-open'); });
       more.addEventListener('click', function () { if (k.classList.contains('is-more')) keep('custom', picked()); else toggle(); });
       pref.addEventListener('click', function () { if (!k.classList.contains('is-more')) toggle(); });
       k.__m2more = toggle;
       no.addEventListener('click', function () { keep('reject', all(false)); });
-      x.addEventListener('click', function () { keep('reject', all(false)); });
+      x.addEventListener('click', function () { if (k.classList.contains('is-prefs')) k.classList.remove('is-open'); else keep('reject', all(false)); });
       yes.addEventListener('click', function () { keep('accept', all(true)); });
       requestAnimationFrame(function () { requestAnimationFrame(function () { k.classList.add('is-open'); }); });
     }
@@ -3182,6 +3274,7 @@
     [].forEach.call(main.querySelectorAll('section,.home-hero,.home-campaign,.home-full'), function (s) {
       if (!s.hasAttribute('data-mh-theme')) s.setAttribute('data-mh-theme', s.matches('.home-hero,.home-campaign,.home-full') ? 'dark' : 'light');
     });
+    [].forEach.call(document.querySelectorAll('.home-marquee'), function (n) { if (!n.hasAttribute('data-mh-theme')) n.setAttribute('data-mh-theme', 'dark'); });
     // a link to a place on the page (the credits' Nullwrk, to the Nullwrk part of the footer) glides there
     main.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('a[href^="#"]');
@@ -3347,7 +3440,7 @@
           clearTimeout(back);
           back = setTimeout(function () { t.style.transitionDuration = ''; }, 330);
         });
-        t.addEventListener('click', function () { if (t.classList.contains('m2-ph')) location.href = to; });
+        t.addEventListener('click', function () { if (t.classList.contains('m2-ph')) goTo(to); });
       });
       if (reduce) return;
       var on = true;
@@ -3370,15 +3463,21 @@
       var g = document.querySelector('.home-tiles-grid');
       if (!g || g.getAttribute('data-office') === 'off') return;
       function load() {
-        if (load.done) return;
+        if (load.done || !XP.tiles) return;
         load.done = true;
         var s = document.createElement('script');
         s.src = ASSETS + 'motorella-office.min.js';
         s.async = true;
         document.head.appendChild(s);
       }
-      if (!('IntersectionObserver' in window)) { load(); return; }
-      var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); load(); } }, { rootMargin: '1400px 0px' });
+      // (switched off in Preferences, the tiles are what they were: dimming one by one, milky over the photo)
+      window.MotorellaTiles = function () { return XP.tiles; };
+      xpWhen('tiles', function (chosen) {
+        if (window.MotorellaOffice && window.MotorellaOffice.show) window.MotorellaOffice.show(XP.tiles);
+        else if (chosen && XP.tiles && load.near) load();
+      });
+      if (!('IntersectionObserver' in window)) { load.near = true; load(); return; }
+      var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); load.near = true; load(); } }, { rootMargin: '1400px 0px' });
       io.observe(g);
     })();
 
@@ -3387,8 +3486,8 @@
       var row = sec.querySelector('.home-shop-row');
       if (row) homeRow(row, sec, labelOff);
       if (row) near(row, function () {
-        cloth(function (R) {
-          R.mount({
+        dressed(function (R) {
+          return R.mount({
             view: row, host: sec, over: [40, 48],
             pics: [].map.call(row.querySelectorAll('.home-card'), function (c) { return { img: c.querySelector('img'), box: c, name: c.getAttribute('href') || '' }; }).filter(function (p) { return p.img; })
           });
@@ -3411,6 +3510,20 @@
     s.onload = function () { var q = clothQ; clothQ = null; if (window.MotorellaRail) q.forEach(function (f) { f(window.MotorellaRail); }); };
     document.head.appendChild(s);
   }
+  // (a row that can move: it does while Moving clothes is on in Preferences, and is plain pictures while it is not)
+  var wear = [];
+  function dressed(make) {
+    var o = {
+      r: null, dead: false,
+      on: function () { if (!o.r && !o.dead) cloth(function (R) { if (XP.clothes && !o.r && !o.dead) o.r = make(R) || null; }); },
+      off: function () { if (o.r) { o.r.kill(); o.r = null; } },
+      kill: function () { o.dead = true; o.off(); var i = wear.indexOf(o); if (i >= 0) wear.splice(i, 1); }
+    };
+    if (!wear.on) { wear.on = true; xpOn.push({ k: ['clothes'], f: function () { wear.forEach(function (q) { if (XP.clothes) q.on(); else q.off(); }); } }); }
+    wear.push(o);
+    if (XP.clothes) o.on();
+    return o;
+  }
   function near(n, then) {
     if (!('IntersectionObserver' in window)) { then(); return; }
     var io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); then(); } }, { rootMargin: '900px 0px' });
@@ -3432,10 +3545,10 @@
       });
     }
     function clothe() {
-      cloth(function (R) {
-        if (dead || !track.isConnected) return;
-        if (dress) dress.kill();
-        dress = R.mount({
+      if (dress) dress.kill();
+      dress = dressed(function (R) {
+        if (dead || !track.isConnected) return null;
+        return R.mount({
           view: view, host: host, over: [18, 0], zoom: true,
           at: function () { return Math.abs(pos - view.scrollLeft) < 1.5 ? pos : view.scrollLeft; },
           loop: function () { return w; },
@@ -3571,6 +3684,471 @@
     row.addEventListener('dragstart', function (e) { e.preventDefault(); });
   }
 
+  // ------------------------------------------------------------------------------------------------ the experience
+  // What a visitor can choose under Preferences > Expand. Kept in the browser (only what differs from the defaults), so
+  // a default changed here later still reaches everyone who left it alone. What is not used is not even fetched: the
+  // seal, the tape, the lining and the side label are in a file of their own, motorella-extras.js.
+  var XP_KEY = 'motorella_experience_v1';
+  var XP_DEF = { mark: 'powered', color: 'black', box: 'none', photos: 'white', place: 'beside', label: 'grey', tiles: true, clothes: true, shop: false, doors: false, doorColor: 'steel', lining: false, liningColor: 'blue', seal: false, sealColor: 'white', tape: false };
+  var XP_SIMPLE = { mark: 'off', tiles: false, clothes: false, shop: false, doors: false, lining: false, seal: false, tape: false };
+  var XP_LIST = {
+    mark: [['off', 'Off'], ['powered', 'Powered by Nullwrk'], ['label', 'Side label']],
+    color: [['black', 'Off-black', '#1b1c1f'], ['grey', 'Grey', '#a4a5a9'], ['blue', 'Blue', '#1c3eec'], ['glass', 'Glass', 'linear-gradient(135deg,#fff,#c9ccd4)']],
+    box: [['none', 'None'], ['glass', 'Glass', 'linear-gradient(135deg,#fff,#c9ccd4)'], ['grey', 'Grey', '#c9cacd'], ['black', 'Off-black', '#1b1c1f'], ['blue', 'Blue', '#1c3eec']],
+    photos: [['white', 'White'], ['same', 'Same colour']],
+    place: [['beneath', 'Beneath'], ['beside', 'Beside'], ['edge', 'Along the edge']],
+    label: [['grey', 'Grey', '#c6c6c9'], ['white', 'White', '#f2f2f0'], ['black', 'Black', '#222326'], ['blue', 'Blue', '#1c3eec']],
+    doorColor: [['steel', 'Steel', '#d5d6d9'], ['frosted', 'Frosted', 'linear-gradient(135deg,#fff,#dfe3ea)'], ['blue', 'Blue', '#1c3eec']],
+    liningColor: [['blue', 'Blue', '#1c3eec'], ['grey', 'Grey', '#b3b4b7'], ['black', 'Black', '#222326']],
+    sealColor: [['white', 'White', '#f6f6f4'], ['blue', 'Blue', '#1c3eec'], ['frosted', 'Frosted', 'linear-gradient(135deg,#fff,#dfe3ea)']]
+  };
+  var XP = {}, xpOn = [], xpUi = null;
+  function xpRead() {
+    var s = store(XP_KEY) || {};
+    Object.keys(XP_DEF).forEach(function (k) {
+      var ok = XP_LIST[k] ? XP_LIST[k].some(function (o) { return o[0] === s[k]; }) : typeof s[k] === 'boolean';
+      XP[k] = ok ? s[k] : XP_DEF[k];
+    });
+  }
+  function xpWhen(keys, f) { xpOn.push({ k: keys.split(' '), f: f }); f(false); }
+  function xpSet(p) {
+    var ch = Object.keys(p).filter(function (k) { return XP[k] !== p[k]; });
+    if (ch.length) {
+      ch.forEach(function (k) { XP[k] = p[k]; });
+      var d = {};
+      Object.keys(XP_DEF).forEach(function (k) { if (XP[k] !== XP_DEF[k]) d[k] = XP[k]; });
+      store(XP_KEY, d);
+      xpOn.forEach(function (o) { if (o.k.some(function (k) { return ch.indexOf(k) >= 0; })) try { o.f(true); } catch (e) {} });
+    }
+    if (xpUi) xpUi();
+  }
+  function xpIs(o) { return Object.keys(o).every(function (k) { return XP[k] === o[k]; }); }
+  var extrasQ = null;
+  function extras(then) {
+    if (window.MotorellaExtras) { then(window.MotorellaExtras); return; }
+    if (extrasQ) { extrasQ.push(then); return; }
+    extrasQ = [then];
+    var s = document.createElement('script');
+    s.src = ASSETS + 'motorella-extras.min.js';
+    s.async = true;
+    s.onload = function () { var q = extrasQ; extrasQ = null; if (window.MotorellaExtras) q.forEach(function (f) { f(window.MotorellaExtras); }); };
+    s.onerror = function () { extrasQ = null; };
+    document.head.appendChild(s);
+  }
+
+  // the arc and the nullwrk wordmark, as drawn
+  var ARC = 'M0 427.6L542.06 178.88C824.67 49.21 931.86 0 1057.14 0C1091.46 0 1169.08 9.93 1169.08 99.47C1169.08 183.18 1108.56 294.37 1069.6 355.6C1079.06 333.97 1128.17 246.98 1128.17 175.48C1128.17 87.9 1052.09 74.75 994.45 74.75C851.87 74.75 618.57 161.98 434.32 237.65C322.76 283.47 54.97 403.56 0 427.6Z';
+  var WORD = 'M55 967V389A42 42 0 0 1 97 347H526A42 42 0 0 1 568 389V967H469V448A16 16 0 0 0 453 432H170A16 16 0 0 0 154 448V967ZM740 347H838V865A16 16 0 0 0 854 881H1138A16 16 0 0 0 1154 865V347H1253V925A42 42 0 0 1 1211 967H782A42 42 0 0 1 740 925ZM1424 55H1524V967H1424ZM1715 55H1815V967H1715ZM2007 347H2106V865A16 16 0 0 0 2122 881H2355A16 16 0 0 0 2371 865V347H2471V865A16 16 0 0 0 2487 881H2719A16 16 0 0 0 2735 865V347H2834V925A42 42 0 0 1 2792 967H2049A42 42 0 0 1 2007 925ZM3001 967V389A42 42 0 0 1 3043 347H3315V432H3116A16 16 0 0 0 3100 448V967ZM3436 347H3530V591A16 16 0 0 0 3558 601L3796 347H3925L3654 637A17 17 0 0 0 3654 660L3944 967H3815L3558 697A16 16 0 0 0 3530 707V967H3436Z';
+  window.MotorellaMarks = { arc: ARC, word: WORD };
+  function arcSvg(cls) { return '<svg class="' + cls + '" viewBox="0 0 1169.08 427.6" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="3" d="' + ARC + '"/></svg>'; }
+  // the two together, as on the doors and the Nullwrk side of the shop
+  function logoSvg(cls) { return '<svg class="' + cls + '" viewBox="0 0 1169.08 427.6" aria-label="nullwrk" role="img"><path fill="currentColor" d="' + ARC + '"/><g transform="translate(531.93 274.73) scale(.120245) translate(-55 -55)"><path fill="currentColor" d="' + WORD + '"/></g></svg>'; }
+
+  // ---- what lies under a thing that stays put while the page moves: the parts of the page one above another at x, from
+  // the top of the screen, and whether each is a photo or another dark part (data-mh-theme, as set on the sections)
+  function bandsAt(x) {
+    var L = [{ t: -1e5, b: 1e5, d: document.body.getAttribute('data-mh-theme') === 'dark', n: null }];
+    [].forEach.call(document.querySelectorAll('[data-mh-theme]'), function (n) {
+      if (n === document.body || n === document.documentElement) return;
+      var r = n.getBoundingClientRect();
+      if (r.width < 2 || r.height < 1 || r.left > x || r.right < x) return;
+      var o = [];
+      L.forEach(function (q) {
+        if (q.b <= r.top || q.t >= r.bottom) { o.push(q); return; }
+        if (q.t < r.top) o.push({ t: q.t, b: r.top, d: q.d, n: q.n });
+        if (q.b > r.bottom) o.push({ t: r.bottom, b: q.b, d: q.d, n: q.n });
+      });
+      o.push({ t: r.top, b: r.bottom, d: n.getAttribute('data-mh-theme') === 'dark', n: n });
+      L = o;
+    });
+    return L;
+  }
+  function bandPath(L, want, x, y) {
+    var s = '';
+    L.forEach(function (q) { if (!!want(q)) s += 'M-80 ' + (q.t - y).toFixed(1) + 'H9000V' + (q.b - y + 0.5).toFixed(1) + 'H-80Z'; });
+    return "path('" + (s || 'M0 0Z') + "')";
+  }
+
+  // ---- the header's words over the edge of a photo: white on the photo, black on the page, and cut exactly where the
+  // edge passes through them. Only while it does: a white copy lies over them, each shown on its own side
+  var cutBox = null, cutOn = false, cutMo = null;
+  function cutCart() {
+    var c = H.cart.cloneNode(true);
+    [].forEach.call(c.querySelectorAll('[id]'), function (n) { n.removeAttribute('id'); });
+    c.setAttribute('data-ink', 'dark');
+    c.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); var t = H.cart.querySelector('.cart-toggle'); if (t) t.click(); });
+    return c;
+  }
+  function cutHeader() {
+    if (!H.root) return false;
+    var r = H.menu.getBoundingClientRect(), L = H.root.classList.contains('is-menu') ? [] : bandsAt(window.innerWidth / 2).filter(function (q) { return q.b > r.top && q.t < r.bottom; });
+    var on = L.some(function (q) { return q.d; }) && L.some(function (q) { return !q.d; });
+    if (!on) {
+      if (cutOn) { cutOn = false; cutBox.style.display = 'none'; H.root.style.clipPath = ''; if (cutMo) cutMo.disconnect(); }
+      return false;
+    }
+    var three = [H.menu, H.root.querySelector('.m2h-logo'), H.cart];
+    if (!cutOn) {
+      cutOn = true;
+      H.root.classList.add('m2h-now');   // (from here on they change at once, with the edge, and never fade)
+      if (!cutBox) {
+        cutBox = el('div', 'm2h m2h-now m2h-cut');
+        cutBox.setAttribute('aria-hidden', 'true');
+        H.root.parentNode.insertBefore(cutBox, H.root.nextSibling);
+      }
+      cutBox.innerHTML = '';
+      three.forEach(function (n, i) {
+        var c = i === 2 ? cutCart() : n.cloneNode(true);
+        c.tabIndex = -1;
+        c.setAttribute('data-ink', 'dark');
+        if (i < 2) c.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); n.click(); });
+        cutBox.appendChild(c);
+      });
+      cutBox.style.display = '';
+      if ('MutationObserver' in window) {
+        if (!cutMo) cutMo = new MutationObserver(function () { if (cutOn && cutBox.lastChild) cutBox.replaceChild(cutCart(), cutBox.lastChild); });
+        cutMo.observe(H.cart, { childList: true, subtree: true });
+      }
+    }
+    three.forEach(function (n) { if (n) n.setAttribute('data-ink', 'light'); });
+    H.root.style.clipPath = bandPath(L, function (q) { return !q.d; }, 0, 0);
+    cutBox.style.clipPath = bandPath(L, function (q) { return q.d; }, 0, 0);
+    return true;
+  }
+
+  // ---- the wordmark: small, at the left of every page, "Powered by Nullwrk" in plain letters with the arc
+  // (a photo as pale as the page itself keeps the mark in its own colour, or it could not be read)
+  function paleAt(n) {
+    if (!n) return false;
+    if (n.__pale != null) return n.__pale;
+    n.__pale = false;
+    var im = [].slice.call(n.querySelectorAll('img')).sort(function (a, b) { return b.offsetWidth * b.offsetHeight - a.offsetWidth * a.offsetHeight; })[0];
+    if (!im) return false;
+    var look = function () {
+      var u = im.currentSrc || im.src;
+      if (!u) return;
+      fetch(u, { mode: 'cors' }).then(function (r) { return r.blob(); }).then(function (b) { return createImageBitmap(b); }).then(function (bm) {
+        var c = document.createElement('canvas'), w = c.width = 60, h = c.height = 40, x = c.getContext('2d'), s = 0, k = 0;
+        x.drawImage(bm, 0, 0, w, h);
+        var p = x.getImageData(1, 12, 7, 16).data;
+        for (var i = 0; i < p.length; i += 4) { s += 0.2126 * p[i] + 0.7152 * p[i + 1] + 0.0722 * p[i + 2]; k++; }
+        n.__pale = s / k > 178;
+        markMove();
+      }).catch(function () {});
+    };
+    if (im.complete && im.naturalWidth) look(); else im.addEventListener('load', look, { once: true });
+    return false;
+  }
+  // (it steps aside for words that pass where it stands)
+  var MARK_TEXT = '.m2f-links,.m2n-text,.m2n-photo,.m2d-title,.m2d-body > *,main.m2d p,main.m2d h1,main.m2d h2,main.m2d li,.pv-side,.home-shop-text,.pv-others-label,[data-p="other-title"],.m2p-rail-lab,.m2p-rail-ci,.home-tiles-grid';
+  function inTheWay(r) {
+    // (once the end of the page has come up to it, it does not come back between one part of the footer and the next)
+    if ([].some.call(document.querySelectorAll('.m2f-links,.m2n'), function (n) { var t = n.getBoundingClientRect(); return t.height > 1 && t.top < r.bottom + 16; })) return true;
+    var q = MARK_TEXT + (narrow() ? ',.m2-ci' : '');
+    return [].some.call(document.querySelectorAll(q), function (n) {
+      var t = n.getBoundingClientRect();
+      return t.width > 1 && t.height > 1 && t.top < r.bottom + 12 && t.bottom > r.top - 12 && t.left < r.right + 8 && t.right > r.left - 8;
+    });
+  }
+  var MW = null, sideLabel = null, markRaf = 0;
+  function markMove() { cancelAnimationFrame(markRaf); markRaf = requestAnimationFrame(markNow); }
+  function markNow() {
+    // (with the lining the page goes on past its end: the shop's own words at the top left make room for the footer's)
+    var bar = SHOP && document.querySelector('.sidebar'), links = bar && document.querySelector('.m2f-links');
+    if (links) bar.classList.toggle('m2-bar-away', !!lin && links.getBoundingClientRect().top < 176);
+    if (sideLabel) sideLabel.root.classList.toggle('is-away', inTheWay(sideLabel.root.getBoundingClientRect()));
+    if (!MW) return;
+    MW.root.style.transform = '';
+    var r = MW.root.getBoundingClientRect(), dy = 0;
+    // (on a product's page the squares for its pictures stand there too: it waits just below them)
+    var dots = narrow() ? null : document.querySelector('[data-p="dots"],.m2p-dots'), d = dots && dots.getBoundingClientRect();
+    if (d && d.height && d.left < r.right + 14 && d.right > r.left && d.bottom > 0) dy = Math.round(d.bottom + 28 - r.top);
+    if (dy > 0) MW.root.style.transform = 'translateY(' + dy + 'px)';
+    var box = { left: r.left, right: r.right, top: r.top + dy, bottom: r.bottom + dy };
+    MW.root.classList.toggle('is-away', inTheWay(box));
+    var L = bandsAt(box.left + 10), white = function (q) { return XP.box === 'none' && (XP.photos === 'white' && q.d && !paleAt(q.n) || XP.color === 'glass' && q.d && !paleAt(q.n)); };
+    MW.k.style.clipPath = bandPath(L, function (q) { return !white(q); }, 0, box.top);
+    MW.w.style.clipPath = bandPath(L, white, 0, box.top);
+  }
+  function wordmark(chosen) {
+    if (MW) { MW.root.parentNode.removeChild(MW.root); MW = null; }
+    if (XP.mark !== 'label' && sideLabel) { sideLabel.kill(); sideLabel = null; }
+    if (XP.mark === 'label') {
+      extras(function (X) {
+        if (XP.mark !== 'label') return;
+        if (sideLabel) sideLabel.set(XP.label);
+        else sideLabel = X.label({ color: XP.label, go: markGo });
+        markMove();
+      });
+    }
+    if (XP.mark !== 'powered') return;
+    // (in a box the lettering is the colour chosen, or the one that can be read on it)
+    var ink = XP.box === 'none' ? XP.color : XP.box === 'black' || XP.box === 'blue' ? 'white' : XP.color === 'glass' || XP.color === XP.box ? 'black' : XP.color;
+    var b = btn('m2w wp-' + XP.place + ' wc-' + ink + ' wb-' + XP.box, document.body);
+    b.setAttribute('aria-label', 'Powered by Nullwrk');
+    function copy(c) {
+      var n = el('span', 'm2w-c ' + c, b);
+      n.setAttribute('aria-hidden', 'true');
+      n.innerHTML = arcSvg('m2w-a') + '<span class="m2w-t"><i>Powered by </i><b>Nullwrk</b></span>';
+      return n;
+    }
+    if (ink === 'glass') {
+      var df = el('span', '', b);
+      df.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="m2gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".92"/><stop offset=".5" stop-color="#fff" stop-opacity=".58"/><stop offset="1" stop-color="#fff" stop-opacity=".74"/></linearGradient><linearGradient id="m2gk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a4152" stop-opacity=".4"/><stop offset=".5" stop-color="#3a4152" stop-opacity=".58"/><stop offset="1" stop-color="#3a4152" stop-opacity=".44"/></linearGradient></svg>';
+    }
+    MW = { root: b, k: copy('k'), w: copy('w') };
+    b.addEventListener('click', markGo);
+    if (!chosen) { b.style.opacity = '0'; requestAnimationFrame(function () { requestAnimationFrame(function () { b.style.opacity = ''; }); }); }
+    markNow();
+  }
+  // (to the Nullwrk part at the end of the page, or to About where there is none)
+  function markGo() {
+    var n = document.querySelector('.m2n');
+    if (n && n.getBoundingClientRect().height) window.scrollTo({ top: n.getBoundingClientRect().top + window.scrollY - 90, behavior: reduce ? 'auto' : 'smooth' });
+    else goTo(P.about);
+  }
+  function wordmarks() {
+    xpWhen('mark color box photos place label', wordmark);
+    window.addEventListener('scroll', markMove, { passive: true });
+    window.addEventListener('resize', markMove);
+    window.addEventListener('load', markMove);
+    [500, 1500, 3000].forEach(function (t) { setTimeout(markMove, t); });
+    if ('ResizeObserver' in window) new ResizeObserver(markMove).observe(document.body);
+  }
+
+  // ---- the doors between two pages. They shut, the next page opens behind them (its head code has them shut before
+  // anything is painted), and they open. Each carries the whole logo in the same place and shows its half of it
+  var DR = null;
+  function doorsMake() {
+    if (DR) { DR.root.className = 'm2dr d-' + XP.doorColor + (DR.root.classList.contains('is-shut') ? ' is-shut' : ''); return DR; }
+    var r = el('div', 'm2dr d-' + XP.doorColor);
+    r.setAttribute('aria-hidden', 'true');
+    var ds = ['a', 'b'].map(function (k) {
+      var d = el('div', 'm2dr-d ' + k, r);
+      el('i', 'm2dr-p', d);   // (the pane: as wide as the screen in both doors, so the glass is one sheet with no join)
+      var m = el('div', 'm2dr-m', d);
+      m.innerHTML = logoSvg('');
+      return { d: d, p: d.firstChild, m: m, s: m.firstChild };
+    });
+    function size() {
+      var W = document.documentElement.clientWidth || window.innerWidth, h = Math.round(W / 2), w = Math.round(Math.min(W * (narrow() ? 0.78 : 0.46), 620)), x = Math.round((W - w) / 2);
+      ds.forEach(function (o, i) {
+        o.d.style.left = (i ? h : 0) + 'px';
+        o.d.style.width = (i ? W - h : h) + 'px';
+        o.p.style.left = (i ? -h : 0) - 80 + 'px';
+        o.p.style.width = W + 160 + 'px';
+        o.m.style.left = (i ? -h : 0) + 'px';
+        o.m.style.width = W + 'px';
+        o.s.style.width = w + 'px';
+        o.s.style.left = x + 'px';
+      });
+    }
+    // (on <html>, not in the page: the page itself fades in as it opens, and the doors must not)
+    document.documentElement.appendChild(r);
+    size();
+    window.addEventListener('resize', size);
+    return (DR = { root: r, size: size });
+  }
+  function doors(shut, still) {
+    var o = doorsMake(), de = document.documentElement;
+    if (still) o.root.classList.add('is-still');
+    // (panels with a blur of their own rest while the frosted doors are in front: two blurs, one behind the other, leave
+    // a streak down the glass in Chrome)
+    if (shut) de.classList.add('m2-doors');
+    void o.root.offsetWidth;
+    o.root.classList.toggle('is-shut', shut);
+    void o.root.offsetWidth;
+    if (still) o.root.classList.remove('is-still');
+    clearTimeout(o.t);
+    if (!shut) o.t = setTimeout(function () { de.classList.remove('m2-doors'); }, 620);
+  }
+  function goTo(url) {
+    if (!XP.doors || reduce || LANDING) { location.href = url; return; }
+    if (H.root) setMenu(false);
+    doors(true);
+    setTimeout(function () {
+      try { sessionStorage.setItem('m2_door', JSON.stringify({ c: XP.doorColor, t: Date.now() })); } catch (e) {}
+      location.href = url;
+      setTimeout(function () { doors(false); }, 5000);   // (the page did not change after all)
+    }, 600);
+  }
+  window.MotorellaGo = goTo;
+  function doorways() {
+    var de = document.documentElement;
+    if (de.classList.contains('m2-shut')) {
+      doors(true, true);
+      de.classList.remove('m2-shut', 'm2-shut-steel', 'm2-shut-frosted', 'm2-shut-blue');
+      var t0 = performance.now(), open = function () { if (open.done) return; open.done = true; setTimeout(function () { doors(false); }, Math.max(60, 320 - (performance.now() - t0))); };
+      if (document.readyState === 'complete') open(); else { window.addEventListener('load', open); setTimeout(open, 1300); }
+    }
+    try { sessionStorage.removeItem('m2_door'); } catch (e) {}
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { if (DR) doors(false, true); xpRead(); xpOn.forEach(function (o) { try { o.f(true); } catch (x) {} }); } });
+    document.addEventListener('click', function (e) {
+      if (!XP.doors || reduce || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+      var u;
+      try { u = new URL(a.href, location.href); } catch (x) { return; }
+      if (u.origin !== location.origin || !/^\/motorella/.test(u.pathname) || (u.pathname === location.pathname && u.search === location.search)) return;
+      e.preventDefault();
+      goTo(u.href);
+    });
+    // (chosen in Preferences: they shut and open once, to show what they are)
+    xpWhen('doors doorColor', function (chosen) {
+      if (!chosen || !XP.doors || reduce) return;
+      doorsMake();
+      doors(true);
+      clearTimeout(doorways.t);
+      doorways.t = setTimeout(function () { doors(false); }, 1150);
+    });
+  }
+
+  // ---- the lining under the end of the page
+  var lin = null;
+  function lining() {
+    xpWhen('lining liningColor', function (chosen) {
+      if (!XP.lining) { if (lin) { lin.kill(); lin = null; } return; }
+      extras(function (X) {
+        if (!XP.lining) return;
+        if (lin) { lin.set(XP.liningColor); return; }
+        var de = document.documentElement, end = de.scrollHeight - window.innerHeight - window.scrollY < 240;
+        lin = X.lining({ color: XP.liningColor });
+        if (chosen && end) requestAnimationFrame(function () { window.scrollTo({ top: de.scrollHeight, behavior: reduce ? 'auto' : 'smooth' }); });
+      });
+    });
+  }
+
+  // ---- the seal on a product's last photo (the one that turns over: it sits on the front and turns with it). Peeled off,
+  // it stays off until the page is opened again
+  var sealAt = null, sealNow = null, sealOff = false;
+  function sealOn(f, turned) {
+    sealAt = f ? { f: f, turned: !!turned } : null;
+    seal();
+  }
+  function seal() {
+    if (sealNow) { sealNow.kill(); sealNow = null; }
+    if (!XP.seal || !sealAt || sealOff) return;
+    var at = sealAt;
+    extras(function (X) {
+      if (!XP.seal || sealAt !== at || sealOff || sealNow) return;
+      sealNow = X.seal(at.f, { color: XP.sealColor, turned: at.turned, gone: function () { sealOff = true; } });
+    });
+  }
+
+  // ---- the settings themselves: columns like the shop's filter, small circles beside the words
+  var XP_CSS = [
+    '.m2h-now .m2h-menu,.m2h-now .m2h-logo,.m2h-now .m2h-cart{transition:none!important}.m2h-cut *{transition:none!important}',
+    // the wordmark
+    '.m2w{position:fixed;z-index:45;left:38px;top:50%;width:62px;height:50px;margin:-25px 0 0;padding:0;background:none;border:0;border-radius:0;cursor:pointer;text-align:left;text-transform:uppercase;letter-spacing:0;font:400 8.6px/10.5px ' + F + ';-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;transition:opacity .35s ease}',
+    '.m2w::after{content:"";position:absolute;inset:-10px -12px}.m2w.is-away{opacity:0!important;pointer-events:none}',
+    '.m2w-c{position:absolute;inset:0;display:block}.m2w-c.k{color:#1b1c1f}.m2w-c.w{color:#fff}.m2w-a{display:block;width:62px;height:auto;overflow:visible}',
+    '.m2w-t{position:absolute;left:0;top:29px;white-space:nowrap}.m2w-t i,.m2w-t b{display:block;font-style:normal}.m2w-t b{font-weight:700}',
+    '.m2w.wp-beside{width:122px;height:21px;margin-top:-10px}.wp-beside .m2w-a{width:52px}.wp-beside .m2w-t{left:61px;top:-1px}',
+    '.m2w.wp-edge{left:10px;width:30px;height:134px;margin-top:-67px}.wp-edge .m2w-a{width:30px}.wp-edge .m2w-t{left:10px;top:19px;width:11px;writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.03em}.wp-edge .m2w-t i,.wp-edge .m2w-t b{display:inline;white-space:pre}',
+    '.wc-grey .m2w-c.k{color:#a4a5a9}.wc-blue .m2w-c.k{color:#1c3eec}.wc-white .m2w-c.k{color:#fff}.wb-grey.wc-grey .m2w-c.k{color:#1b1c1f}',
+    '.wc-glass .m2w-a path{stroke:none}.wc-glass .w .m2w-a path{fill:url(#m2gw)}.wc-glass .k .m2w-a path{fill:url(#m2gk)}.wc-glass .w .m2w-t{color:rgba(255,255,255,.82)}.wc-glass .k .m2w-t{color:rgba(58,65,82,.64)}',
+    '.wb-glass::before,.wb-grey::before,.wb-black::before,.wb-blue::before{content:"";position:absolute;inset:-14px -16px -13px;background:#d0d1d4}.wb-black::before{background:#1b1c1f}.wb-blue::before{background:#1c3eec}.wb-glass::before{background:rgba(244,245,247,.5);' + PANEL_BLUR.replace(/9px/g, '14px') + '}',
+    '.wp-beside.wb-glass::before,.wp-beside.wb-grey::before,.wp-beside.wb-black::before,.wp-beside.wb-blue::before{inset:-13px -15px}.wp-edge.wb-glass::before,.wp-edge.wb-grey::before,.wp-edge.wb-black::before,.wp-edge.wb-blue::before{inset:-10px -4px -10px -10px}',
+    '@media (max-width:' + NARROW + 'px){.m2w{left:16px;width:54px;font-size:7.6px;line-height:9.4px}.m2w::after{inset:-6px}.m2w-a{width:54px}.m2w-t{top:26px}.m2w.wp-beside{width:108px}.wp-beside .m2w-t{top:0}.m2w.wp-edge{left:5px}.wp-edge .m2w-a{width:26px}.wp-edge .m2w-t{top:17px;left:8px}}',
+    // the doors
+    '.m2dr{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;color:#1b1c1f;visibility:hidden;transition:visibility 0s .58s}.m2dr.is-shut{visibility:visible;transition:visibility 0s}',
+    '.m2dr-d{position:absolute;top:0;bottom:0;overflow:hidden;transition:transform .56s cubic-bezier(.6,0,.18,1)}.m2dr-d.a{transform:translateX(-101%)}.m2dr-d.b{transform:translateX(101%)}.is-shut .m2dr-d{transform:none;pointer-events:auto}.m2dr.is-still,.is-still .m2dr-d{transition:none!important}',
+    '.m2dr-p{position:absolute;top:-80px;bottom:-80px}.m2dr-m{position:absolute;top:0;bottom:0}.m2dr-m svg{position:absolute;top:50%;transform:translateY(-50%);display:block}',
+    '.d-steel .a .m2dr-p{background:#e4e5e7}.d-steel .m2dr-d.a{background:linear-gradient(90deg,#d3d4d7,#e4e5e7 72%,#dcdde0)}.d-steel .m2dr-d.b{background:linear-gradient(270deg,#d3d4d7,#e4e5e7 72%,#dcdde0)}.d-steel .m2dr-d .m2dr-p{display:none}',
+    '.d-frosted .m2dr-p{background:rgba(250,250,250,.56);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}',
+    '.m2dr.d-blue{color:#fff}.d-blue .m2dr-d{background:#1c3eec}.d-blue .m2dr-p{display:none}',
+    '.m2dr-d.a::after{content:"";position:absolute;right:0;top:0;bottom:0;width:1px;background:rgba(27,28,31,.18)}.d-blue .m2dr-d.a::after{background:rgba(255,255,255,.3)}',
+    'html.m2-doors body *,html.m2-doors body *::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}',
+    // the arc beside NULLWRK in the shop, and what stands there until that line has clothes
+    '.m2-arc{display:inline-block;width:20px;height:auto;margin-right:6px;vertical-align:1px;overflow:visible}',
+    'html.m2.mh-shop .product-grid > .m2-none{grid-column:1/-1!important}.m2-none.m2-nwk{display:flex;flex-direction:column;align-items:center;gap:34px;padding:8vh 0 16vh;color:#a9aaad}.m2-nwk svg{display:block;width:min(46vw,560px);height:auto}',
+    '.m2-tape-b{position:absolute;z-index:3;transform:translate(-50%,-50%);opacity:0;pointer-events:none;transition:opacity .4s ease,color .2s ease}.m2-tape-b.is-on{opacity:1;pointer-events:auto}',
+    '.m2-tag{height:26px;box-sizing:border-box;margin:0;padding:0 13px;border:1px solid #e3e3e3;border-radius:3px;background:rgba(255,255,255,.72);cursor:pointer;font:700 10px/24px ' + F + ';letter-spacing:.08em;text-transform:uppercase;color:#4a4a4d;transition:color .2s ease,border-color .2s ease}@media (any-hover:hover){.m2-tag:hover{color:#111;border-color:#c9c9cb}}',
+    '@media (max-width:' + NARROW + 'px){.m2-nwk svg{width:70vw}}',
+    'html.m2 .sidebar{transition:opacity .3s ease}html.m2 .sidebar.m2-bar-away{opacity:0;pointer-events:none}',
+    '.m2-taped > .mh-soldout{display:none!important}html:has(.m2-taped:hover) .mh-tip{opacity:0!important}',
+    // the settings: the shop filter's look (bold heads, the words under them, colours as small dots), chosen by a small
+    // filled circle instead of an underline
+    '.m2k{max-height:calc(100vh - 32px);overflow-y:auto;scrollbar-width:none}',
+    '.m2k.is-more .m2k-head,.m2k.is-prefs .m2k-head{border-bottom:0;padding-bottom:0}.m2k.is-prefs > p,.m2k.is-exp > p{display:none}',
+    '.m2k.is-prefs{left:0;right:0;margin:0 auto;width:fit-content;min-width:min(620px,calc(100vw - 32px));max-width:calc(100vw - 32px);padding:20px 26px 18px;transform:translateY(14px)}.m2k.is-prefs.is-open{transform:none}.m2k-prefs > div{padding-left:4px;margin-left:-4px}.m2k.is-prefs .m2k-head{margin-bottom:0}.m2k.is-prefs .m2k-row{display:none}.m2k.is-prefs .m2k-prefs{transition:none}',
+    '.m2k-opts input{-webkit-appearance:none;appearance:none;flex:none;width:7px!important;height:7px!important;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5);cursor:pointer;transition:background-color .2s ease}.m2k-opts input:checked{background:#111;box-shadow:none}.m2k-opts input:disabled{opacity:.4;cursor:default}',
+    '.m2k-opts label{font:400 10px/24px ' + F + ';letter-spacing:.02em}.m2k-opts small{font-size:10px;letter-spacing:.02em;text-transform:uppercase;color:#a3a3a3}',
+    '.m2k-exp,.m2e-foot button{display:inline-block;margin:0;padding:0;background:none;border:0;cursor:pointer;text-decoration:none;font:400 10px/24px ' + F + ';letter-spacing:.02em;text-transform:uppercase;color:' + INK + '}.m2k-exp{margin-top:10px}.m2k-exp i{font-style:normal;margin-left:5px}',
+    '.m2e-w{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.2,.75,.15,1)}.is-exp .m2e-w{grid-template-rows:1fr}.m2e-w > div{min-height:0;overflow:hidden}.is-exp .m2e-w:not(.m2e-go) > div{overflow:visible}',
+    '.m2e{display:flex;flex-wrap:wrap;gap:24px 50px;padding:20px 0 4px;opacity:0;transition:opacity .35s ease}.is-exp .m2e{opacity:1;transition-delay:.08s}',
+    '.m2e-g{display:flex;flex-direction:column;align-items:flex-start}.m2e-g[hidden],.m2e-s[hidden]{display:none}.m2e-h{margin:0 0 12px;font:700 10px/14px ' + F + ';letter-spacing:.04em;text-transform:uppercase;color:' + INK + '}',
+    '.m2e-r{display:flex;align-items:center;min-height:24px}.m2e button{display:inline-flex;align-items:center;gap:7px;height:24px;padding:0;margin:0;background:none;border:0;cursor:pointer;text-decoration:none!important;white-space:nowrap;font:400 10px/24px ' + F + ';letter-spacing:.02em;text-transform:uppercase;color:' + INK + ';-webkit-tap-highlight-color:transparent}',
+    '.m2e-o{flex:none;box-sizing:border-box;width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5);transition:background-color .2s ease,box-shadow .2s ease}.is-on > .m2e-o{background:#111;box-shadow:none}@media (any-hover:hover){.m2e button:hover > .m2e-o:not(.sw){box-shadow:inset 0 0 0 1px #111}}',
+    // (a colour is its own dot; the one chosen has a fine ring round it)
+    '.m2e-o.sw,.is-on > .m2e-o.sw{background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}.m2e-o.sw{position:relative;overflow:visible}.is-on > .m2e-o.sw::after{content:"";position:absolute;inset:-3px;border:1px solid #111;border-radius:50%}',
+    '.m2e-s{display:inline-flex;margin-left:10px}.m2e-r > button:not(:last-child){min-width:98px}.m2e-s button{width:17px;justify-content:center;gap:0}',
+    '.m2e-foot{display:none;justify-content:space-between;align-items:center;gap:40px;margin-top:14px}.m2k.is-prefs .m2e-foot{display:flex}.m2e-foot .m2e-reset{color:#a3a3a3}.m2e-foot .m2e-reset.is-live{color:' + INK + '}',
+    '.m2e button:focus-visible,.m2k-exp:focus-visible,.m2e-foot button:focus-visible{outline:1px solid #111;outline-offset:3px}',
+    '@media (max-width:' + NARROW + 'px){.m2k,.m2k.is-prefs{max-height:78vh;min-width:0;max-width:none}.m2k.is-prefs{left:12px;right:12px;margin:0;width:auto;padding:16px 18px 12px}.m2e{display:grid;grid-template-columns:1fr 1fr;gap:22px 16px}.m2e-g.is-wide{grid-column:1/-1}.m2e-s button{width:24px}.m2k-opts{gap:0 22px}.m2e button,.m2e-r{height:28px;min-height:28px}}'
+  ].join('');
+  function settings(parent) {
+    var root = el('div', 'm2e', parent), all = [];
+    function group(title, wide) {
+      var g = el('div', 'm2e-g' + (wide ? ' is-wide' : ''), root);
+      g.setAttribute('role', 'group');
+      g.setAttribute('aria-label', title);
+      el('div', 'm2e-h', g, title);
+      return g;
+    }
+    function item(par, word, role, on, go, sw, quiet) {
+      var b = btn('', par), o = el('span', 'm2e-o' + (sw ? ' sw' : ''), b);
+      if (sw) o.style.setProperty('--c', sw);
+      if (quiet) { b.setAttribute('aria-label', word); b.title = word; } else el('span', '', b, word);
+      b.setAttribute('role', role);
+      b.addEventListener('click', function (e) { e.stopPropagation(); go(); });
+      all.push(function () { var y = !!on(); b.classList.toggle('is-on', y); b.setAttribute('aria-checked', y ? 'true' : 'false'); });
+      return b;
+    }
+    function list(par, key, quiet) {
+      XP_LIST[key].forEach(function (o) {
+        var p = {};
+        p[key] = o[0];
+        item(quiet ? par : el('div', 'm2e-r', par), o[1], 'radio', function () { return XP[key] === o[0]; }, function () { xpSet(p); }, o[2], quiet);
+      });
+    }
+    function show(n, when) { all.push(function () { n.hidden = !when(); }); }
+    var g = group('Experience');
+    item(el('div', 'm2e-r', g), 'Default', 'radio', function () { return xpIs(XP_DEF); }, function () { xpSet(XP_DEF); });
+    item(el('div', 'm2e-r', g), 'Simple', 'radio', function () { return xpIs(XP_SIMPLE); }, function () { xpSet(XP_SIMPLE); });
+    g = group('Features', true);
+    [['tiles', 'Office tiles'], ['clothes', 'Moving clothes'], ['shop', 'Shop logo'], ['doors', 'Page doors', 'doorColor'], ['lining', 'Page lining', 'liningColor'], ['seal', 'Product seal', 'sealColor'], ['tape', 'Sold out tape']].forEach(function (f) {
+      var r = el('div', 'm2e-r', g);
+      item(r, f[1], 'checkbox', function () { return XP[f[0]]; }, function () { var p = {}; p[f[0]] = !XP[f[0]]; xpSet(p); });
+      if (!f[2]) return;
+      var s = el('span', 'm2e-s', r);
+      s.setAttribute('role', 'group');
+      s.setAttribute('aria-label', f[1] + ' colour');
+      list(s, f[2], true);
+      all.push(function () { s.style.visibility = XP[f[0]] ? '' : 'hidden'; });
+    });
+    g = group('Wordmark');
+    list(g, 'mark');
+    g = group('Colour');
+    list(g, 'color');
+    show(g, function () { return XP.mark === 'powered'; });
+    g = group('Colour');
+    list(g, 'label');
+    show(g, function () { return XP.mark === 'label'; });
+    g = group('Box');
+    list(g, 'box');
+    show(g, function () { return XP.mark === 'powered'; });
+    g = group('Position');
+    list(g, 'place');
+    show(g, function () { return XP.mark === 'powered'; });
+    g = group('On photos');
+    list(g, 'photos');
+    show(g, function () { return XP.mark === 'powered' && XP.box === 'none'; });
+    xpUi = function () { all.forEach(function (f) { f(); }); };
+    xpUi();
+    return root;
+  }
+
   // ------------------------------------------------------------------------------------------------ start
   function start() {
     var st = el('style');
@@ -3590,7 +4168,12 @@
       return;
     }
     if (LANDING) document.documentElement.classList.add('m2-landing');
+    xpRead();
+    var sx = el('style');
+    sx.textContent = XP_CSS;
+    document.head.appendChild(sx);
     if (!LANDING) {
+      doorways();
       notify.build();
       header();
       cart();
@@ -3600,6 +4183,8 @@
       else if (path === P.home) { var hm = document.querySelector('.home-main'); if (hm) homePage(hm); siteEnd(false); }
       else if (path === P.looks || path === P.archive || /^\/motorella-classic/.test(path)) siteEnd(true);
       if (DOCS[path]) docPage(DOCS[path]);
+      wordmarks();
+      lining();
     }
     cookies();
   }
