@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.60/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.61/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -37,7 +37,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.60/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.61/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -978,10 +978,14 @@
         var r = n.getBoundingClientRect();
         var x = r.left + r.width / 2, y = r.top + r.height / 2;
         H.root.style.visibility = 'hidden';
-        var under = document.elementFromPoint(x, y);
+        // (the first thing under it that belongs to the page or to one of its panels: a browser's own overlay does not count)
+        var under = null, all = document.elementsFromPoint(x, y);
+        for (var i = 0; i < all.length && !under; i++) if (all[i].closest('[data-mh-theme],.m2m,.m2c,.m2i,.m2k,.m2s')) under = all[i];
         H.root.style.visibility = '';
         var t = 'light';
-        var s = under && under.closest && under.closest('[data-mh-theme]');
+        var s = under && under.closest('[data-mh-theme]');
+        if (s && (s === document.body || s === document.documentElement || under.closest('.m2m,.m2c,.m2i,.m2k,.m2s'))) s = null;
+        if (under && !s && under.closest('.m2m,.m2c,.m2i,.m2k,.m2s')) { n.setAttribute('data-ink', 'light'); return; }
         if (s) t = s.getAttribute('data-mh-theme') === 'dark' ? 'dark' : 'light';
         else if (document.body.getAttribute('data-mh-theme') === 'dark') t = 'dark';
         n.setAttribute('data-ink', t);
@@ -3843,7 +3847,7 @@
   var MARK_TEXT = '.m2f-links,.m2n-text,.m2n-photo,.m2d-title,.m2d-body > *,main.m2d p,main.m2d h1,main.m2d h2,main.m2d li,.pv-side,.home-shop-text,.pv-others-label,[data-p="other-title"],.m2p-rail-lab,.m2p-rail-ci,.home-tiles-grid';
   function inTheWay(r) {
     // (once the end of the page has come up to it, it does not come back between one part of the footer and the next)
-    if ([].some.call(document.querySelectorAll('.m2f-links,.m2n'), function (n) { var t = n.getBoundingClientRect(); return t.height > 1 && t.top < r.bottom + 16; })) return true;
+    if ([].some.call(document.querySelectorAll('.m2f-links,.m2n'), function (n) { var t = n.getBoundingClientRect(); return t.height > 1 && t.top < r.bottom + 46; })) return true;
     var q = MARK_TEXT + (narrow() ? ',.m2-ci' : '');
     return [].some.call(document.querySelectorAll(q), function (n) {
       var t = n.getBoundingClientRect();
