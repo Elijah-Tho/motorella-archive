@@ -1,5 +1,5 @@
 /*! Motorella: the things a visitor can switch on in Preferences (the seal, the tape, the side label, the lining).
- *  Loaded by motorella-v2.js when one of them is chosen, and not before. (site-1.6.65) */
+ *  Loaded by motorella-v2.js when one of them is chosen, and not before. (site-1.6.66) */
 (function () {
 'use strict';
 if (window.MotorellaExtras) return;
@@ -139,7 +139,7 @@ function TAPE(card,im,i,o){
 
 /* ---------------- a woven label caught in the left edge of the screen, as in the side seam of a shirt */
 function LABEL(o){
- var s=STAGE(),b=el('button','mx-label',document.body),cv=el('canvas','',b),x=cv.getContext('2d'),D=Math.min(3,Math.max(2,window.devicePixelRatio||1)),W=94,H=54,BW=120,BH=150,T=null,Q=null,col=o.color,k=1;b.type='button';b.setAttribute('aria-label','Nullwrk');
+ var s=STAGE(),shot=null,drawn=false,b=el('button','mx-label',document.documentElement),cv=el('canvas','',b),x=cv.getContext('2d'),D=Math.min(3,Math.max(2,window.devicePixelRatio||1)),W=94,H=54,BW=120,BH=150,T=null,Q=null,col=o.color,k=1;b.type='button';b.setAttribute('aria-label','Nullwrk');
  var C={grey:['#c6c6c9','#1b1c1f'],white:['#f2f2f0','#1b1c1f'],black:['#222326','#e9e9ea'],blue:['#1c3eec','#ffffff']};
  function weave(front){/* satin: long threads across, a soft sheen, the name woven in rather than printed on */var c=document.createElement('canvas'),w=c.width=W*D*2,h=c.height=H*D*2,g=c.getContext('2d'),u=D*2,k=C[col];g.fillStyle=k[0];g.fillRect(0,0,w,h);
   if(front){g.save();g.translate(17*u,9*u);var q=56*u/SWW;g.scale(q,q);g.fillStyle=k[1];g.strokeStyle=k[1];g.lineWidth=9;var p=new Path2D(SWP);g.fill(p);g.stroke(p);g.restore();g.fillStyle=k[1];drawWord(g,17*u,32.5*u,56*u)}
@@ -155,10 +155,10 @@ function LABEL(o){
  function sheet(t,th,cu,dy,dk){var g=D*k,n=96,X=[0],Y=[0],O=[],i,ds=W/n;for(i=0;i<=n;i++){var q=i/n,o=th*Math.pow(q,1.15)*1.25+cu*Math.sin(q*3.1)*.9;O.push(o);X.push(X[i]+Math.max(.2,Math.cos(o))*ds);Y.push(Y[i]+Math.sin(o)*ds)}
   var u=t.width/W,e=Math.floor(X[n]*g),a=0,top=(BH/2-H/2+dy)*g;for(var c=0;c<e;c++){var p=(c+.5)/g;while(a<n-1&&X[a+1]<p)a++;var f=(p-X[a])/(X[a+1]-X[a]),sx=(a+f)*ds,yy=top+(Y[a]+(Y[a+1]-Y[a])*f)*g,oo=O[a]+(O[a+1]-O[a])*f,sh=-oo*.36-dk;x.drawImage(t,Math.min(t.width-1,sx*u),0,1,t.height,c,yy,1,H*g);if(Math.abs(sh)>.004){x.fillStyle=sh>0?'rgba(255,255,255,'+Math.min(.5,sh).toFixed(3)+')':'rgba(0,0,0,'+Math.min(.5,-sh).toFixed(3)+')';x.fillRect(c,yy,1,H*g)}}}
  s.loop(function(dt){var y=window.scrollY,v=(y-last)/dt;last=y;V=follow(V,clamp(v,-4,4),dt,60);var h=Math.min(.034,dt/1000)/4;for(var i=0;i<4;i++){var to=clamp(-V*.30,-.62,.62)-over*.16;a.v+=((to-a.x)*105-5.4*a.v)*h;a.x+=a.v*h;var te=-a.v*.055;e.v+=((te-e.x)*260-8*e.v)*h;e.x+=e.v*h}
-  var mv=Math.abs(a.v)+Math.abs(e.v)+Math.abs(V)+Math.abs(a.x+over*.16);if(mv<.002){if(still>2)return false;still++}else still=0;if(!T)return;x.clearRect(0,0,cv.width,cv.height);/* the under side of the loop shows a little while it moves */var op=Math.min(5,Math.abs(a.x)*9+Math.abs(e.x)*8);sheet(Q,a.x*.86,e.x*.7,1.2+op*.7,.24);sheet(T,a.x,e.x,0,0)});
+  var mv=Math.abs(a.v)+Math.abs(e.v)+Math.abs(V)+Math.abs(a.x+over*.16);if(mv<.002){if(still>2){/* quite still: a picture of it, for the head code to show on the next page */var key=col+k+cv.width;if(o.shot&&shot!==key){shot=key;s.later(function(){if(shot===key)try{o.shot(cv.toDataURL('image/webp',.95),BW*k,BH*k)}catch(e){}},60)}return false}still++}else still=0;if(!T)return;x.clearRect(0,0,cv.width,cv.height);/* the under side of the loop shows a little while it moves */var op=Math.min(5,Math.abs(a.x)*9+Math.abs(e.x)*8);sheet(Q,a.x*.86,e.x*.7,1.2+op*.7,.24);sheet(T,a.x,e.x,0,0);if(!drawn){drawn=true;o.ready&&o.ready()}});
  s.on(window,'scroll',function(){},{passive:true});s.on(b,'pointerenter',function(){over=1;still=0});s.on(b,'pointerleave',function(){over=0;still=0});s.on(b,'click',function(){o.go&&o.go()});
  /* it comes in and changes colour where it is: only the page's own movement, or a hand on it, moves it */
- make();b.style.opacity='0';requestAnimationFrame(function(){requestAnimationFrame(function(){b.style.opacity=''})});s.kills.push(function(){b.remove()});
+ make();if(!o.quiet)b.style.opacity='0';if(!o.quiet)requestAnimationFrame(function(){requestAnimationFrame(function(){b.style.opacity=''})});s.kills.push(function(){b.remove()});
  return {root:b,set:function(c){if(c!==col){col=c;make()}},kill:s.kill}}
 
 /* ---------------- the page is sewn like a garment: at its end the hem lifts, and there is a satin lining under it. The satin stays where it is

@@ -2,7 +2,7 @@
  * MOTORELLA — v2: the white theme
  * Runs after motorella-site.js on every Motorella page. In Webflow: Site settings > Custom code > Footer code,
  * right after the site script:
- *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.65/motorella-v2.min.js" defer></script>
+ *   <script src="https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.66/motorella-v2.min.js" defer></script>
  *
  * - Arial everywhere.
  * - The header is no longer a bar: MENU (left), the m (middle) and the cart (right) float over the page, black over
@@ -37,7 +37,7 @@
   // files kept next to this script in the repo (the same release), e.g. the product pages' photo
   var ME = (document.currentScript && document.currentScript.src) || '';
   var REPO = /^https:\/\/cdn\.jsdelivr\.net\/gh\/Elijah-Tho\/motorella-archive@[^/]+\//.exec(ME);
-  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.65/';
+  var ASSETS = REPO ? REPO[0] : 'https://cdn.jsdelivr.net/gh/Elijah-Tho/motorella-archive@site-1.6.66/';
   var HERO = { src: ASSETS + 'motorella-product-photo.jpg', pos: '50% 68%' };
   var LANDING = path === P.landing || document.documentElement.hasAttribute('data-mtla-landing');
   var SHOP = !LANDING && (path === P.shop || !!document.querySelector('.product-grid'));
@@ -3510,13 +3510,18 @@
   function dressed(make) {
     var o = {
       r: null, dead: false,
-      on: function () { if (!o.r && !o.dead) cloth(function (R) { if (XP.clothes && !o.r && !o.dead) o.r = make(R) || null; }); },
+      on: function () { if (!o.r && !o.dead) cloth(function (R) { if (wears() && !o.r && !o.dead) o.r = make(R) || null; }); },
       off: function () { if (o.r) { o.r.kill(); o.r = null; } },
       kill: function () { o.dead = true; o.off(); var i = wear.indexOf(o); if (i >= 0) wear.splice(i, 1); }
     };
-    if (!wear.on) { wear.on = true; xpOn.push({ k: ['clothes'], f: function () { wear.forEach(function (q) { if (XP.clothes) q.on(); else q.off(); }); } }); }
+    if (!wear.on) {
+      wear.on = true;
+      var all = function () { wear.forEach(function (q) { if (wears()) q.on(); else q.off(); }); }, was = phone();
+      xpOn.push({ k: ['clothes'], f: all });
+      window.addEventListener('resize', function () { if (phone() !== was) { was = !was; all(); if (xpUi) xpUi(); } });
+    }
     wear.push(o);
-    if (XP.clothes) o.on();
+    if (wears()) o.on();
     return o;
   }
   function near(n, then) {
@@ -3717,6 +3722,9 @@
     }
     if (xpUi) xpUi();
   }
+  // (a phone: too small and too slow for clothes that move. There they are pictures, and Preferences does not offer them)
+  function phone() { return narrow() || (window.matchMedia && matchMedia('(hover: none) and (pointer: coarse)').matches && Math.min(screen.width, screen.height) < 768); }
+  function wears() { return XP.clothes && !phone(); }
   function xpIs(o) { return Object.keys(o).every(function (k) { return XP[k] === o[k]; }); }
   var extrasQ = null;
   function extras(then) {
@@ -3835,7 +3843,7 @@
     return false;
   }
   // (it steps aside for words that pass where it stands)
-  var markEach = 0, markSoon = 0;
+  var markEach = 0, markSoon = 0, clothAt = '';
   // (in the shop the photos are clothes cut out on the white page: the letters turn white along the outline of the piece itself)
   var CLOTH = 576;
   function clothOf(im) {
@@ -3857,14 +3865,15 @@
   }
   // the parts of the box that lie on a piece, row by row, in the box's own measure
   function onCloth(box) {
-    var out = [];
-    [].forEach.call(document.querySelectorAll('.product-grid .product-image'), function (im) {
+    var out = [], at = '';
+    [].forEach.call(document.querySelectorAll('.product-grid .product-image,[data-p="photos"] img' + (phone() ? ',.home-card img,[data-p="other"] img' : '')), function (im) {
       var r = im.getBoundingClientRect();
       if (r.width < 8 || r.height < 8 || r.left > box.right || r.right < box.left || r.top > box.bottom || r.bottom < box.top) return;
+      at += [r.left, r.top, r.width].map(Math.round) + ' ';
       var g = clothOf(im), card = im.closest('.product-card');
       if (!g) return;
       // (a piece still fading in: look again in a moment)
-      if (+getComputedStyle(im).opacity < 0.5 || (card && +getComputedStyle(card).opacity < 0.5)) { clearTimeout(markSoon); markSoon = setTimeout(markMove, 120); return; }
+      if (!im.closest('.m2-turn.is-live') && +getComputedStyle(im).opacity < 0.5 || (card && +getComputedStyle(card).opacity < 0.5)) { clearTimeout(markSoon); markSoon = setTimeout(markMove, 120); return; }
       var z = Math.min(r.width / g.w, r.height / g.h), ox = r.left + (r.width - g.w * z) / 2, oy = r.top + (r.height - g.h * z) / 2;
       for (var y = Math.floor(box.top) - 1; y < box.bottom + 2; y += 0.5) {
         var gy = Math.floor((y + 0.25 - oy) / z);
@@ -3876,30 +3885,81 @@
         }
       }
     });
+    if (at !== clothAt) { clothAt = at; clearTimeout(markSoon); markSoon = setTimeout(markMove, 90); }
     return out;
   }
-  // (it is always on the page, over whatever passes under it, and leaves only when the footer comes up to it)
-  function inTheWay(r) {
-    return [].some.call(document.querySelectorAll('.m2f-links,.m2n'), function (n) { var t = n.getBoundingClientRect(); return t.height > 1 && t.top < r.bottom + 46; });
+  // It is always on the page, over whatever passes under it, and leaves only when the footer is scrolled up to it. On a
+  // page so short that the footer is there from the start it stands just above the footer instead.
+  function footTop() { var t = 1e9; [].forEach.call(document.querySelectorAll('.m2f-links,.m2n'), function (n) { var q = n.getBoundingClientRect(); if (q.height > 1) t = Math.min(t, q.top); }); return t; }
+  // (on a product's page the squares for its pictures stand at the left too: it waits just below them, and on a phone, where
+  // they go with the page, just above the place they have when the page opens)
+  function bySquares(left, right, top, h) {
+    var n = document.querySelector('[data-p="dots"],.m2p-dots'), d = n && n.getBoundingClientRect();
+    if (!d || !d.height || d.left >= right + 14 || d.right <= left) return 0;
+    if (!narrow()) return d.bottom > 0 ? Math.max(0, Math.round(d.bottom + 28 - top)) : 0;
+    var t = d.top + window.scrollY, b = d.bottom + window.scrollY;
+    return top + h + 16 > t && top - 16 < b ? Math.round(t - 16 - h - top) : 0;
   }
+  function stand(top, h, want) {
+    var F = footTop(), rest = F + window.scrollY, dy = want;
+    if (rest < top + dy + h + 30) dy = Math.round(Math.max(64 - top, rest - 30 - h - top));
+    var b = top + dy + h;
+    return { dy: dy, away: window.scrollY > 4 && F < b + Math.min(46, rest - b - 8) };
+  }
+  // From one page to the next it does not go: how it looks and where it stood on each page are kept, the site's head code
+  // draws it before the page is painted (#m2-mark0), and here the real one takes its place, in the same spot, at once.
+  // Over a photo that still fades in it is off-black at first and turns white, at once, when the photo is half there.
+  var MARK_KEY = 'm2_mark', early = document.getElementById('m2-mark0'), arriving = true, arrivedBy = Date.now() + 5000, markKept = null;
+  function markKeep(o) {
+    try {
+      var k = markKept || JSON.parse(localStorage.getItem(MARK_KEY) || 'null') || {};
+      if ('h' in o) { k.h = o.h; k.w = !!o.w; k.c = MARK_CSS; if (k.kind !== o.kind) { k.kind = o.kind; k.at = {}; } }
+      if (o.at != null) {
+        var p = location.pathname.replace(/\/$/, '') + '|' + window.innerWidth + 'x' + window.innerHeight;
+        k.at = k.at || {};
+        if (k.at[p] === o.at) { markKept = k; return; }
+        if (Object.keys(k.at).length > 40) k.at = {};
+        k.at[p] = o.at;
+      }
+      markKept = k;
+      localStorage.setItem(MARK_KEY, JSON.stringify(k));
+    } catch (e) {}
+  }
+  function markWas() {
+    try { var k = markKept || (markKept = JSON.parse(localStorage.getItem(MARK_KEY) || 'null') || {}); return (k.at || {})[location.pathname.replace(/\/$/, '') + '|' + window.innerWidth + 'x' + window.innerHeight] || 0; } catch (e) { return 0; }
+  }
+  function earlyOff() { if (early && early.parentNode) early.parentNode.removeChild(early); early = null; }
   var MW = null, sideLabel = null, markRaf = 0;
   function markMove() { cancelAnimationFrame(markRaf); markRaf = requestAnimationFrame(markNow); }
   function markNow() {
+    var dress = !!document.querySelector('[data-p="photos"]');
     // (with the lining the page goes on past its end: the shop's own words at the top left make room for the footer's)
     var bar = SHOP && document.querySelector('.sidebar'), links = bar && document.querySelector('.m2f-links');
     if (links) bar.classList.toggle('m2-bar-away', !!lin && links.getBoundingClientRect().top < 176);
-    if (sideLabel) sideLabel.root.classList.toggle('is-away', inTheWay(sideLabel.root.getBoundingClientRect()));
+    var seen = 1;
+    if (arriving) {
+      seen = +getComputedStyle(document.body).opacity;
+      if (seen > 0.99 && !document.querySelector('[data-product-page].is-loading') || Date.now() > arrivedBy) { arriving = false; seen = 1; setTimeout(function () { [MW, sideLabel].forEach(function (m) { if (m) m.root.classList.add('is-set'); }); }, 120); }
+      else markMove();
+    }
+    var still = arriving && (seen < 0.02 || !!document.querySelector('[data-product-page].is-loading'));   // (nothing to go by yet)
+    if (sideLabel) {
+      var lh = narrow() ? 46 : 56, lp = still ? { dy: markWas(), away: false } : stand(window.innerHeight / 2 - lh / 2, lh, bySquares(0, narrow() ? 78 : 94, window.innerHeight / 2 - lh / 2, lh));
+      sideLabel.root.style.translate = '0 ' + lp.dy + 'px';
+      sideLabel.root.classList.toggle('is-away', lp.away);
+      if (!arriving && !lp.away) markKeep({ at: lp.dy });
+    }
     if (!MW) return;
-    MW.root.style.transform = '';
-    var r = MW.root.getBoundingClientRect(), dy = 0;
-    // (on a product's page the squares for its pictures stand there too: it waits just below them)
-    var dots = narrow() ? null : document.querySelector('[data-p="dots"],.m2p-dots'), d = dots && dots.getBoundingClientRect();
-    if (d && d.height && d.left < r.right + 14 && d.right > r.left && d.bottom > 0) dy = Math.round(d.bottom + 28 - r.top);
-    if (dy > 0) MW.root.style.transform = 'translateY(' + dy + 'px)';
-    var box = { left: r.left, right: r.right, top: r.top + dy, bottom: r.bottom + dy };
-    MW.root.classList.toggle('is-away', inTheWay(box));
+    var cs = getComputedStyle(MW.root), bx = parseFloat(cs.left), by = parseFloat(cs.top) + parseFloat(cs.marginTop), bw = parseFloat(cs.width), bh = parseFloat(cs.height), dy;
+    var st = still ? { dy: markWas(), away: false } : stand(by, bh, bySquares(bx, bx + bw, by, bh));
+    dy = st.dy;
+    MW.root.style.translate = '0 ' + dy + 'px';
+    var box = { left: bx, right: bx + bw, top: by + dy, bottom: by + dy + bh };
+    MW.root.classList.toggle('is-away', st.away);
+    if (!arriving && !st.away) markKeep({ at: dy });
     var L = bandsAt(box.left + 10), white = function (q) { return XP.box === 'none' && (XP.photos === 'white' && q.d && !paleAt(q.n) || XP.color === 'glass' && q.d && !paleAt(q.n)); };
-    var on = SHOP && XP.box === 'none' && (XP.photos === 'white' || XP.color === 'glass') ? onCloth(box) : [];
+    if (seen < 0.5) { MW.k.style.clipPath = ''; MW.w.style.clipPath = "path('M0 0Z')"; return; }
+    var on = (SHOP || dress || phone()) && XP.box === 'none' && (XP.photos === 'white' || XP.color === 'glass') ? onCloth(box) : [];
     if (on.length) {
       var cut = on.map(function (q) { return 'M' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + 'H' + q[2].toFixed(1) + 'v.5H' + q[0].toFixed(1) + 'Z'; }).join('');
       MW.k.style.clipPath = "path(evenodd,'M-80 -80H900V900H-80Z" + cut + "')";
@@ -3916,14 +3976,23 @@
       extras(function (X) {
         if (XP.mark !== 'label') return;
         if (sideLabel) sideLabel.set(XP.label);
-        else sideLabel = X.label({ color: XP.label, go: markGo });
-        markMove();
+        else {
+          sideLabel = X.label({
+            color: XP.label, go: markGo, quiet: !!early,
+            ready: earlyOff,
+            // (at rest: a picture of it for the next page)
+            shot: function (u, w, h) { if (XP.mark === 'label') markKeep({ kind: 'label', h: '<div class="mx-label" aria-hidden="true"><img alt="" decoding="sync" style="display:block;width:' + w + 'px;height:' + h + 'px" src="' + u + '"></div>' }); }
+          });
+        }
+        markNow();
       });
     }
+    if (XP.mark === 'off') markKeep({ kind: 'off', h: '' }); else if (XP.mark === 'label' && chosen) markKeep({ kind: 'label', h: '' });
+    if (XP.mark === 'off' || XP.mark === 'label' && chosen) earlyOff();
     if (XP.mark !== 'powered') return;
     // (in a box the lettering is the colour chosen, or the one that can be read on it)
     var ink = XP.box === 'none' ? XP.color : XP.box === 'black' || XP.box === 'blue' ? 'white' : XP.color === 'glass' || XP.color === XP.box ? 'black' : XP.color;
-    var b = btn('m2w wp-' + XP.place + ' wc-' + ink + ' wb-' + XP.box, document.body);
+    var b = btn('m2w wp-' + XP.place + ' wc-' + ink + ' wb-' + XP.box, document.documentElement);   // (on <html>, not in the page: the page fades in, and it must not)
     b.setAttribute('aria-label', 'Powered by Nullwrk');
     function copy(c) {
       var n = el('span', 'm2w-c ' + c, b);
@@ -3937,8 +4006,11 @@
     }
     MW = { root: b, k: copy('k'), w: copy('w') };
     b.addEventListener('click', markGo);
-    if (!chosen) { b.style.opacity = '0'; requestAnimationFrame(function () { requestAnimationFrame(function () { b.style.opacity = ''; }); }); }
+    markKeep({ kind: 'powered' + XP.place + (XP.box === 'none' ? '' : 'b'), h: b.outerHTML, w: XP.box === 'none' && (XP.photos === 'white' || ink === 'glass') });
+    if (chosen) b.classList.add('is-set');
+    else if (!early) { b.style.opacity = '0'; requestAnimationFrame(function () { requestAnimationFrame(function () { b.style.opacity = ''; }); }); }
     markNow();
+    earlyOff();
   }
   // (to the Nullwrk part at the end of the page, or to About where there is none)
   function markGo() {
@@ -3948,7 +4020,7 @@
   }
   function wordmarks() {
     xpWhen('mark color box photos place label', wordmark);
-    window.addEventListener('scroll', markMove, { passive: true });
+    window.addEventListener('scroll', markMove, { passive: true, capture: true });   // (a phone's row of photos scrolls by itself)
     window.addEventListener('resize', markMove);
     window.addEventListener('load', markMove);
     // (the shop's pieces move about when the filter changes, without the page scrolling)
@@ -4082,11 +4154,8 @@
     });
   }
 
-  // ---- the settings themselves: columns like the shop's filter, small circles beside the words
-  var XP_CSS = [
-    '.m2h-now .m2h-menu,.m2h-now .m2h-logo,.m2h-now .m2h-cart{transition:none!important}.m2h-cut *{transition:none!important}',
-    // the wordmark
-    '.m2w{position:fixed;z-index:45;left:38px;top:50%;width:62px;height:50px;margin:-25px 0 0;padding:0;background:none;border:0;border-radius:0;cursor:pointer;text-align:left;text-transform:uppercase;letter-spacing:0;font:400 8.6px/10.5px ' + F + ';-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;transition:opacity .35s ease}',
+  var MARK_CSS = [
+    '.m2w{position:fixed;z-index:45;left:38px;top:50%;width:62px;height:50px;margin:-25px 0 0;padding:0;background:none;border:0;border-radius:0;cursor:pointer;text-align:left;text-transform:uppercase;letter-spacing:0;font:400 8.6px/10.5px ' + F + ';-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;transition:opacity .35s ease}.m2w.is-set,.mx-label.is-set{transition:opacity .35s ease,translate .35s cubic-bezier(.2,.75,.15,1)}',
     '.m2w::after{content:"";position:absolute;inset:-10px -12px}.m2w.is-away{opacity:0!important;pointer-events:none}',
     '.m2w-c{position:absolute;inset:0;display:block}.m2w-c.k{color:#1b1c1f}.m2w-c.w{color:#fff}.m2w-a{display:block;width:62px;height:auto;overflow:visible}',
     '.m2w-t{position:absolute;left:0;top:29px;white-space:nowrap}.m2w-t i,.m2w-t b{display:block;font-style:normal}.m2w-t b{font-weight:700}',
@@ -4096,7 +4165,15 @@
     '.wc-glass .m2w-a path{stroke:none}.wc-glass .w .m2w-a path{fill:url(#m2gw)}.wc-glass .k .m2w-a path{fill:url(#m2gk)}.wc-glass .w .m2w-t{color:rgba(255,255,255,.82)}.wc-glass .k .m2w-t{color:rgba(58,65,82,.64)}',
     '.wb-glass::before,.wb-grey::before,.wb-black::before,.wb-blue::before{content:"";position:absolute;inset:-14px -16px -13px;background:#d0d1d4}.wb-black::before{background:#1b1c1f}.wb-blue::before{background:#1c3eec}.wb-glass::before{background:rgba(244,245,247,.5);' + PANEL_BLUR.replace(/9px/g, '14px') + '}',
     '.wp-beside.wb-glass::before,.wp-beside.wb-grey::before,.wp-beside.wb-black::before,.wp-beside.wb-blue::before{inset:-13px -15px}.wp-edge.wb-glass::before,.wp-edge.wb-grey::before,.wp-edge.wb-black::before,.wp-edge.wb-blue::before{inset:-10px -4px -10px -10px}',
-    '@media (max-width:' + NARROW + 'px){.m2w{left:16px;width:54px;font-size:7.6px;line-height:9.4px}.m2w::after{inset:-6px}.m2w-a{width:54px}.m2w-t{top:26px}.m2w.wp-beside{width:108px}.wp-beside .m2w-t{top:0}.m2w.wp-edge{left:5px}.wp-edge .m2w-a{width:26px}.wp-edge .m2w-t{top:17px;left:8px}}',
+    '@media (max-width:' + NARROW + 'px){.m2w{left:16px;width:54px;font-size:7.6px;line-height:9.4px}.m2w::after{inset:-6px}.m2w-a{width:54px}.m2w-t{top:26px}.m2w.wp-beside{width:108px}.wp-beside .m2w-t{top:0}.m2w.wp-edge{left:5px}.m2w.wb-glass::before,.m2w.wb-grey::before,.m2w.wb-black::before,.m2w.wb-blue::before{left:-60px}.wp-edge .m2w-a{width:26px}.wp-edge .m2w-t{top:17px;left:8px}}',
+    // (the one drawn by the head code: off-black on the empty page, and on the home page white as the photo comes in)
+    '#m2-mark0{pointer-events:none}#m2-mark0 .m2w-c.w{opacity:0}html.mh-on #m2-mark0.is-home .m2w-c.w{opacity:1;transition:opacity 0s .13s}html.mh-on #m2-mark0.is-home .m2w-c.k{opacity:0;transition:opacity 0s .13s}',
+    '.mx-label{position:fixed;z-index:45;left:0;top:50%;transform:translateY(-50%);margin:0;padding:0;border:0;background:none;line-height:0}'
+  ].join('');
+
+  // ---- the settings themselves: columns like the shop's filter, small circles beside the words
+  var XP_CSS = MARK_CSS + [
+    '.m2h-now .m2h-menu,.m2h-now .m2h-logo,.m2h-now .m2h-cart{transition:none!important}.m2h-cut *{transition:none!important}',
     // the doors
     '.m2dr{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;color:#1b1c1f;visibility:hidden;transition:visibility 0s .58s}.m2dr.is-shut{visibility:visible;transition:visibility 0s}',
     '.m2dr-d{position:absolute;top:0;bottom:0;overflow:hidden;transition:transform .56s cubic-bezier(.6,0,.18,1)}.m2dr-d.a{transform:translateX(-101%)}.m2dr-d.b{transform:translateX(101%)}.is-shut .m2dr-d{transform:none;pointer-events:auto}.m2dr.is-still,.is-still .m2dr-d{transition:none!important}',
@@ -4119,7 +4196,7 @@
     '.m2k-exp{display:inline-block;margin:14px 0 2px;padding:0;background:none;border:0;cursor:pointer;text-decoration:none;font:700 9.5px/12px ' + F + ';letter-spacing:.08em;text-transform:uppercase;color:' + INK + '}.m2k-exp i{font-style:normal;font-weight:400;margin-left:6px}',
     '.m2e-w{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.2,.75,.15,1)}.is-exp .m2e-w{grid-template-rows:1fr}.m2e-w > div{min-height:0;overflow:hidden}.is-exp .m2e-w:not(.m2e-go) > div{overflow:visible}',
     '.m2e{display:flex;flex-wrap:wrap;gap:22px 58px;padding:16px 0 6px;opacity:0;transition:opacity .35s ease}.is-exp .m2e{opacity:1;transition-delay:.08s}',
-    '.m2e-g{display:flex;flex-direction:column;align-items:flex-start}.m2e-g[hidden],.m2e-s[hidden]{display:none}.m2e-h{margin:0 0 9px;font:700 9.5px/14px ' + F + ';letter-spacing:.08em;text-transform:uppercase;color:' + INK + '}',
+    '.m2e-g{display:flex;flex-direction:column;align-items:flex-start}.m2e-g[hidden],.m2e-s[hidden],.m2e-r[hidden]{display:none}.m2e-h{margin:0 0 9px;font:700 9.5px/14px ' + F + ';letter-spacing:.08em;text-transform:uppercase;color:' + INK + '}',
     '.m2e-r{display:flex;align-items:center;min-height:22px}.m2e button{display:inline-flex;align-items:center;gap:7px;height:22px;padding:0;margin:0;background:none;border:0;cursor:pointer;text-decoration:none!important;white-space:nowrap;font:400 9.5px/22px ' + F + ';letter-spacing:.06em;text-transform:uppercase;color:' + INK + ';-webkit-tap-highlight-color:transparent}',
     '.m2e-o{flex:none;margin-top:-2px;box-sizing:border-box;width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5);transition:background-color .2s ease,box-shadow .2s ease}.is-on > .m2e-o{background:#111;box-shadow:none}@media (any-hover:hover){.m2e button:hover > .m2e-o:not(.sw){box-shadow:inset 0 0 0 1px #111}}',
     // (dots of colour alone: the one chosen is the larger)
@@ -4160,6 +4237,7 @@
     g = group('Features', true);
     [['tiles', 'Office tiles'], ['clothes', 'Moving clothes'], ['turn', 'Front and back'], ['doors', 'Page doors', 'doorColor'], ['lining', 'Page lining', 'liningColor'], ['seal', 'Product seal', 'sealColor'], ['tape', 'Sold out tape']].forEach(function (f) {
       var r = el('div', 'm2e-r', g);
+      if (f[0] === 'clothes') show(r, function () { return !phone(); });
       item(r, f[1], 'checkbox', function () { return XP[f[0]]; }, function () { var p = {}; p[f[0]] = !XP[f[0]]; xpSet(p); });
       if (!f[2]) return;
       var s = el('span', 'm2e-s', r);
