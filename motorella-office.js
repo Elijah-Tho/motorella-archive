@@ -1,5 +1,5 @@
 /*! Motorella: the office in the home page's tiles. Loaded by motorella-v2.js when the tiles come near.
- *  Flat it is the tiles; the small box with the faint arrows stands them up as rooms. (site-1.6.57) */
+ *  Flat it is the tiles; the small box with the faint arrows stands them up as rooms. (site-1.6.59) */
 (function () {
 'use strict';
 if (window.__motorellaOffice) return; window.__motorellaOffice = true;
@@ -73,11 +73,16 @@ function PLAN(s,par){
    var t=m(o.top||C.top);v(cx,h1,cz,t,1,D);v(a[0],h1,a[1],t,1,D);v(b[0],h1,b[1],t,1,D)}
   if(o.shadow!==false)shadow(p.map(function(q){return [q[0],q[1]]}),h1,o.shadow)};
  /* a wall is a single sheet: one line on the plan, one plane standing */
- P.sheet=function(x1,z1,x2,z2,h,o){o=o||{};if(x1>x2||z1>z2){var q=x1;x1=x2;x2=q;q=z1;z1=z2;z2=q}var ax=Math.abs(x1-x2)<1e-6,D=o.d==null?dly((x1+x2)/2,(z1+z2)/2):o.d,c=ax?C.xp:C.zp,lo={d:D,g:o.g==null?.60:o.g,a:-1};quad([x1,0,z1],[x2,0,z2],[x2,h,z2],[x1,h,z1],c,.975,1,D);line([x1,h,z1],[x2,h,z2],lo);if(o.e0!==false)line([x1,0,z1],[x1,h,z1],lo);if(o.e1!==false)line([x2,0,z2],[x2,h,z2],lo);line([x1,.002,z1],[x2,.002,z2],lo);SH.push([[[x1-.008,z1-.008],[x2+.008,z1-.008],[x2+.008,z2+.008],[x1-.008,z2+.008]],h,1])};
+ P.sheet=function(x1,z1,x2,z2,h,o){o=o||{};var fl=false;if(x1>x2||z1>z2){var q=x1;x1=x2;x2=q;q=z1;z1=z2;z2=q;fl=true}var ax=Math.abs(x1-x2)<1e-6,D=o.d==null?dly((x1+x2)/2,(z1+z2)/2):o.d,c=ax?C.xp:C.zp,m=C.xp.map(function(v,i){return (v+C.zp[i])/2}),len=Math.hypot(x2-x1,z2-z1),r=Math.min(.55,len*.5),j0=fl?o.j1:o.j0,j1=fl?o.j0:o.j1,T=[0,len];
+  /* no seams: where two walls meet, the shade of the one runs over into the other, so the corner is only a soft turn */
+  for(var k=1;k<=5;k++){if(j0)T.push(r*k/5);if(j1)T.push(len-r*k/5)}T=T.filter(function(v,i){return T.indexOf(v)===i}).sort(function(a,b){return a-b});
+  function at(t){var w=0;if(j0&&t<r){w=1-t/r}if(j1&&t>len-r)w=Math.max(w,1-(len-t)/r);w=w*w*(3-2*w);return c.map(function(v,i){return v+(m[i]-v)*w})}
+  for(k=0;k<T.length-1;k++){var a=T[k]/len,b=T[k+1]/len,A=[x1+(x2-x1)*a,z1+(z2-z1)*a],B=[x1+(x2-x1)*b,z1+(z2-z1)*b],ca=at(T[k]),cb=at(T[k+1]),l=.925,u=1.018;v(A[0],0,A[1],ca,l,D);v(B[0],0,B[1],cb,l,D);v(B[0],h,B[1],cb,u,D);v(A[0],0,A[1],ca,l,D);v(B[0],h,B[1],cb,u,D);v(A[0],h,A[1],ca,u,D)}
+  line([x1,h,z1],[x2,h,z2],{d:D,g:.82,a:-.8});SH.push([[[x1-.008,z1-.008],[x2+.008,z1-.008],[x2+.008,z2+.008],[x1-.008,z2+.008]],h,1])};
  P.wall=function(x1,z1,x2,z2,h,t,o){t=t||.05;if(Math.abs(x1-x2)>Math.abs(z1-z2))P.box(Math.min(x1,x2)-t/2,z1-t/2,Math.abs(x2-x1)+t,t,0,h,o);else P.box(x1-t/2,Math.min(z1,z2)-t/2,t,Math.abs(z2-z1)+t,0,h,o)};
  P.face=function(p,c,d){quad(p[0],p[1],p[2],p[3],c,1,1,d==null?dly(p[0][0],p[0][2]):d)};
  /* frosted panels: a quad each, with how milky it is and which room it belongs to */
- P.frost=function(x1,z1,x2,z2,h0,h1,room,o){o=o||{};var d=dly((x1+x2)/2,(z1+z2)/2);Z.push({q:[x1,h0,z1,x2,h0,z2,x2,h1,z2,x1,h1,z1],d:d,r:room,x:x1>x2?x1:x2,z:Math.max(z1,z2)});var lo={d:d,g:o.g==null?.36:o.g,a:-1};line([x1,h0,z1],[x2,h0,z2],lo);line([x1,h1,z1],[x2,h1,z2],lo);if(o.e0!==false)line([x1,h0,z1],[x1,h1,z1],lo);if(o.e1!==false)line([x2,h0,z2],[x2,h1,z2],lo)};
+ P.frost=function(x1,z1,x2,z2,h0,h1,room,o){o=o||{};var d=dly((x1+x2)/2,(z1+z2)/2);Z.push({q:[x1,h0,z1,x2,h0,z2,x2,h1,z2,x1,h1,z1],d:d,r:room,x:x1>x2?x1:x2,z:Math.max(z1,z2)});line([x1,h1,z1],[x2,h1,z2],{d:d,g:.80,a:-.8})};
  P.bend=function(pts,h,room,g0){var lo={d:dly(pts[0][0],pts[0][1]),g:g0==null?.60:g0,a:-1};for(var i=0;i<pts.length-1;i++){var a=pts[i],b=pts[i+1],nx=b[1]-a[1],nz=a[0]-b[0],l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;if(room){if(a[0]>b[0]||a[1]>b[1]&&a[0]===b[0]){var q=a;a=b;b=q}P.frost(a[0],a[1],b[0],b[1],0,h,room,{g:g0,e0:false,e1:false})}else{var c=[0,1,2].map(function(j){return C.xp[j]*nx*nx+C.zp[j]*nz*nz});quad([a[0],0,a[1]],[b[0],0,b[1]],[b[0],h,b[1]],[a[0],h,a[1]],c,.975,1,lo.d);line([a[0],h,a[1]],[b[0],h,b[1]],lo);line([a[0],.002,a[1]],[b[0],.002,b[1]],lo);SH.push([[[a[0]-.008,a[1]-.008],[b[0]+.008,b[1]-.008],[b[0]+.008,b[1]+.008],[a[0]-.008,a[1]+.008]],h,1])}}};
  /* ---- photo blocks */
  var BK=[];P.block=function(o){BK.push(o);return o};
@@ -282,11 +287,13 @@ function OFFICE(s,bx,o){
  var ARC={};
  var WL=[],by={};Object.keys(seg).forEach(function(k){var a=k.slice(1).split('.').map(Number);(by[k[0]+a[0]]=by[k[0]+a[0]]||[]).push(a[1])});
  Object.keys(by).forEach(function(k){var l=by[k].sort(function(a,b){return a-b}),ax=k[0],c=+k.slice(1),st=l[0];for(var i=0;i<l.length;i++)if(l[i+1]!==l[i]+1){run(ax,c,st,l[i]+1);st=l[i+1]}});
+ /* does another wall start or pass here, square to this one? */
+ function meet(ax,c,v){if(Math.abs(v-Math.round(v))>.001)return false;v=Math.round(v);var o=ax==='x'?'z':'x';return !!(seg[o+v+'.'+c]&&!opened(o,v,c,c+.01)||seg[o+v+'.'+(c-1)]&&!opened(o,v,c-.01,c))}
  function vtx(ax,c,v){return ax==='x'?v+','+c:c+','+v}
  function run(ax,c,a,b){P.line(ax==='x'?[a,.002,c]:[c,.002,a],ax==='x'?[b,.002,c]:[c,.002,b],{g:.663,d:.2,a:2});
   var A=ARC[vtx(ax,c,a)]?a+RR:a,B=ARC[vtx(ax,c,b)]?b-RR:b,cut=[A,B];(OP[ax+c]||[]).forEach(function(o){if(o[0]>=a-.001&&o[1]<=b+.001)cut.push(Math.max(A,o[0]),Math.min(B,o[1]))});for(var i=Math.ceil(A);i<B;i++)cut.push(i);cut=cut.filter(function(v,i){return cut.indexOf(v)===i}).sort(function(x,y){return x-y});var cur=null;
   for(i=0;i<cut.length-1;i++){var p=cut[i],q=cut[i+1],m=(p+q)/2,ty=opened(ax,c,m,m)?0:fro(ax,c,m)?2:1;if(cur&&cur.ty===ty)cur.q=q;else{put(cur);cur={p:p,q:q,ty:ty}}}put(cur);
-  function put(k){if(!k||!k.ty||k.q-k.p<.004)return;var A0=ax==='x'?[k.p,c]:[c,k.p],B0=ax==='x'?[k.q,c]:[c,k.q],o={g:.66,e0:!ARC[vtx(ax,c,a)]||k.p>A+.001,e1:!ARC[vtx(ax,c,b)]||k.q<B-.001};WL.push([A0[0],A0[1],B0[0],B0[1]]);if(k.ty===1)P.sheet(A0[0],A0[1],B0[0],B0[1],WH,o);else P.frost(A0[0],A0[1],B0[0],B0[1],0,FH,'m1',o)}}
+  function put(k){if(!k||!k.ty||k.q-k.p<.004)return;var A0=ax==='x'?[k.p,c]:[c,k.p],B0=ax==='x'?[k.q,c]:[c,k.q],o={g:.66,e0:!ARC[vtx(ax,c,a)]||k.p>A+.001,e1:!ARC[vtx(ax,c,b)]||k.q<B-.001,j0:meet(ax,c,k.p),j1:meet(ax,c,k.q)};WL.push([A0[0],A0[1],B0[0],B0[1]]);if(k.ty===1)P.sheet(A0[0],A0[1],B0[0],B0[1],WH,o);else P.frost(A0[0],A0[1],B0[0],B0[1],0,FH,'m1',o)}}
  Object.keys(ARC).forEach(function(k){var v=k.split(',').map(Number),d=ARC[k],p=[],n=8,cx=v[0]+d[0]*RR,cz=v[1]+d[1]*RR;for(var i=0;i<=n;i++){var t=i/n*PI/2;p.push([cx-d[0]*RR*Math.sin(t),cz-d[1]*RR*Math.cos(t)])}var fr=fro('x',v[1],v[0]+d[0]*.5)&&fro('z',v[0],v[1]+d[1]*.5);P.bend(p,fr?FH:WH,fr?'m1':0,.62);for(i=0;i<n;i++)WL.push([p[i][0],p[i][1],p[i+1][0],p[i+1][1]])});
  /* ---- what is in it. Every piece keeps clear of the walls and of the next piece */
  var FU=[];function solid(x,y,w,d){FU.push([x,y,x+w,y+d])}
